@@ -8,7 +8,7 @@ import { mat } from "./common";
 export const L = 269, HALF = L / 2, HULL_H = 20, DRAFT = 10.5, DECK_BOAT = 27.5;
 const BUFF = "#d4913c", WHITE = "#efe9dc";
 
-const halfWidth = (x: number) => {
+export const halfWidth = (x: number) => {
   const mid = 14;
   if (x > 40) { const t = (x - 40) / (HALF - 40); return mid * Math.max(0.03, 1 - t ** 2.1); } // fine bow
   if (x < -70) { const t = (-70 - x) / (HALF - 70); return mid * (0.3 + 0.7 * Math.cos((t * Math.PI) / 2) ** 0.75); } // long smooth run to the rounded counter stern
@@ -33,6 +33,8 @@ function hullTex() {
     for (let i = 0; i < 2200; i++) { g.fillStyle = `rgba(${rr() < 0.5 ? "120,130,190" : "0,0,10"},${0.04 + 0.05 * rr()})`; g.fillRect(rr() * w, rr() * yOf(DRAFT), 30 + rr() * 120, 2 + rr() * 5); }
     for (let k = 0; k < 7; k++) { const y = (k / 7) * yOf(DRAFT); g.fillStyle = "rgba(150,160,220,0.10)"; g.fillRect(0, y, w, 2); g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(0, y + 2, w, 2);
       for (let x = (k % 2) * 60; x < w; x += 120) { g.fillStyle = "rgba(0,0,0,0.22)"; g.fillRect(x, y, 2, yOf(DRAFT) / 7); } } }
+  { const gr = g.createLinearGradient(0, 0, 0, yOf(DRAFT)); gr.addColorStop(0, "rgba(140,160,240,0.16)"); gr.addColorStop(0.5, "rgba(90,100,180,0.05)"); gr.addColorStop(1, "rgba(0,0,0,0.18)");
+    g.fillStyle = gr; g.fillRect(0, 0, w, yOf(DRAFT)); } // starlight sheen on the upper plating, darker towards the water
   g.fillStyle = "#e9e3d6"; g.fillRect(0, yOf(DRAFT) - 3, w, 6); // boot-top line
   g.fillStyle = "#d9a441"; g.fillRect(0, yOf(HULL_H - 0.9), w, 5); // gold sheer line
   e.fillStyle = "#000"; e.fillRect(0, 0, w, h);
@@ -45,7 +47,12 @@ function hullTex() {
     for (let x = 140; x < w - 160; x += step) {
       const y = yOf(m);
       g.fillStyle = "#3a3a44"; g.beginPath(); g.arc(x, y, 5, 0, Math.PI * 2); g.fill();
-      if (r() < 0.88) { e.fillStyle = "#ffffff"; e.beginPath(); e.arc(x, y, 5, 0, Math.PI * 2); e.fill(); }
+      g.strokeStyle = "#8a8c96"; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 5.5, 0, Math.PI * 2); g.stroke(); // brass rim
+      if (r() < 0.88) {
+        const k = 0.7 + 0.3 * r(), hg = e.createRadialGradient(x, y, 0, x, y, 11); hg.addColorStop(0, `rgba(255,255,255,${0.35 * k})`); hg.addColorStop(1, "rgba(255,255,255,0)");
+        e.fillStyle = hg; e.fillRect(x - 11, y - 11, 22, 22); // soft halo on the plating around the glass
+        e.fillStyle = `rgb(${255 * k | 0},${255 * k | 0},${255 * k | 0})`; e.beginPath(); e.arc(x, y, 5, 0, Math.PI * 2); e.fill();
+      }
     }
   }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
@@ -83,9 +90,10 @@ function hullGeo() {
     // bottom strip (keel line) to close
   }
   // deck top
-  const base = pos.length / 3;
-  rings.forEach((rg, i) => { const [y, z] = rg[nR - 1]; pos.push(xs[i], y, z, xs[i], y, -z); uv.push(0.01, 0.99, 0.01, 0.99); });
+  const base = pos.length / 3, deckStart = idx.length;
+  rings.forEach((rg, i) => { const [y, z] = rg[nR - 1]; pos.push(xs[i], y, z, xs[i], y, -z); uv.push(xs[i] / 24, z / 6, xs[i] / 24, -z / 6); });
   for (let i = 0; i < NX; i++) { const a = base + 2 * i; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
+  const deckEnd = idx.length;
   // keel bottom
   const kb = pos.length / 3;
   rings.forEach((rg, i) => { const [y, z] = rg[0]; pos.push(xs[i], y, z, xs[i], y, -z); uv.push(0.5, 0.01, 0.5, 0.01); });
@@ -101,7 +109,40 @@ function hullGeo() {
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx); g.computeVertexNormals();
+  g.addGroup(0, deckStart, 0); g.addGroup(deckStart, deckEnd - deckStart, 1); g.addGroup(deckEnd, idx.length - deckEnd, 0);
   return g;
+}
+
+/** teak deck planking (world-scaled, repeating): planks along the ship, caulked seams, staggered butts */
+let _plank: THREE.Texture | null = null;
+function plankTex() {
+  if (_plank) return _plank;
+  const w = 1024, h = 256, cv = document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d")!;
+  g.fillStyle = "#c4a27a"; g.fillRect(0, 0, w, h);
+  let q = 17; const rr = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
+  const n = 24, ph = h / n;
+  for (let k = 0; k < n; k++) {
+    const y = k * ph, off = rr() * 200;
+    for (let x = -off; x < w; x += 180 + rr() * 60) { g.fillStyle = `rgba(${rr() < 0.5 ? "90,55,25" : "235,205,160"},${0.08 + 0.1 * rr()})`; g.fillRect(x, y, 200, ph); g.fillStyle = "rgba(40,22,10,0.55)"; g.fillRect(x, y, 2, ph); }
+    g.fillStyle = "rgba(35,20,10,0.75)"; g.fillRect(0, y, w, 1.6);
+  }
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(70,40,15,${0.05 * rr()})`; g.fillRect(rr() * w, rr() * h, 20 + rr() * 60, 1); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 16;
+  return (_plank = t);
+}
+const deckMat = () => mat("#ffffff", { map: plankTex() });
+/** planked box: wood on top, a plain material on the other faces (box faces: +x,-x,+y,-y,+z,-z) */
+function deckBox(w: number, h: number, d: number, side: THREE.Material, x: number, y: number, z: number) {
+  const t = plankTex().clone(); t.needsUpdate = true; t.repeat.set(w / 24, d / 6);
+  const top = mat("#ffffff", { map: t });
+  return box(w, h, d, [side, side, top, side, side, side], x, y, z);
+}
+/** thin wire between two points (stays, guys, aerial) */
+function wire(a: THREE.Vector3, b: THREE.Vector3, r: number, m: THREE.Material) {
+  const d = b.clone().sub(a), len = d.length();
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 5), m);
+  c.position.copy(a).addScaledVector(d, 0.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  return c;
 }
 
 /** window strip texture for the white superstructure (emissive = lit windows) */
@@ -145,12 +186,12 @@ export function buildTitanic(opts: { lights?: number } = {}) {
   const ship = new THREE.Group();
   const { t, te } = hullTex();
   const hullMat = mat("#ffffff", { map: t, emissiveMap: te, emissive: WARM.clone().multiplyScalar(opts.lights ?? 1), emissiveIntensity: 1, side: THREE.DoubleSide });
-  const hull = new THREE.Mesh(hullGeo(), (globalThis as any).HULLDBG ? new THREE.MeshNormalMaterial() : hullMat); hull.castShadow = true; hull.receiveShadow = true;
+  const hull = new THREE.Mesh(hullGeo(), (globalThis as any).HULLDBG ? new THREE.MeshNormalMaterial() : [hullMat, deckMat()]); hull.castShadow = true; hull.receiveShadow = true;
   ship.add(hull);
   // B deck (white band on top of the hull, set in a little), A deck promenade, boat deck house
   ship.add(house(200, 3.2, 25, 1, -8, HULL_H));
   ship.add(house(178, 3.0, 22, 1, -4, HULL_H + 3.2));
-  ship.add(box(186, 0.5, 24.5, mat("#e3dccd"), -4, HULL_H + 6.2, 0)); // boat deck plating overhang
+  ship.add(deckBox(186, 0.5, 24.5, mat("#e3dccd"), -4, HULL_H + 6.2, 0)); // boat deck: planked, overhanging the A deck
   // deckhouses on the boat deck (officers' quarters forward, gym, entrances)
   ship.add(house(34, 2.6, 12, 1, 52, DECK_BOAT - 0.8));
   ship.add(house(20, 2.6, 10, 1, -20, DECK_BOAT - 0.8));
@@ -173,6 +214,34 @@ export function buildTitanic(opts: { lights?: number } = {}) {
     f.position.set(fx, DECK_BOAT - 0.5, 0); f.rotation.z = THREE.MathUtils.degToRad(5.5);
     ship.add(f);
   }
+  // steam pipes on the aft face of each funnel, and the funnel guys down to the deck edges
+  const guyM = mat("#2a2a34");
+  for (const fx of fxs) {
+    for (const z of [-1.1, 1.1]) {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 17.5, 8), mat(BUFF)); pipe.position.set(fx - 4.4, DECK_BOAT + 8.2, z); pipe.rotation.z = THREE.MathUtils.degToRad(5.5); ship.add(pipe);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 1.2, 8), mat("#1a1922")); cap.position.set(fx - 5.2, DECK_BOAT + 16.6, z); ship.add(cap);
+    }
+    const top = new THREE.Vector3(fx - 1.2, DECK_BOAT + 12.5, 0);
+    for (const [dx, z] of [[-9, 11.5], [-9, -11.5], [7, 11.5], [7, -11.5], [-3, 12], [-3, -12]] as const) ship.add(wire(top.clone().setZ(Math.sign(z) * 3.2), new THREE.Vector3(fx + dx, DECK_BOAT + 0.2, z), 0.07, guyM));
+  }
+  // glass domes over the forward and aft grand staircases, lit from below
+  for (const [dx, rx] of [[28.5, 4.2], [-25.5, 3.4]] as const) {
+    const base = box(rx * 2.6, 0.9, rx * 2.2, mat(WHITE), dx, DECK_BOAT - 0.4, 0); ship.add(base);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(rx, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.6, 0.85), fog: false }));
+    dome.scale.set(1.15, 0.45, 0.95); dome.position.set(dx, DECK_BOAT + 0.5, 0); ship.add(dome);
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI; const rib = new THREE.Mesh(new THREE.TorusGeometry(rx * 1.0, 0.07, 4, 16, Math.PI), mat("#e8e2d6")); rib.scale.set(1.15, 0.45 / 1.0 * 1.0, 0.95); rib.rotation.y = a; rib.position.set(dx, DECK_BOAT + 0.5, 0); ship.add(rib); }
+  }
+  // skylights on the deckhouse roofs (warm light through the glass)
+  const skyM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.15, 0.6), fog: false });
+  for (const [x, n] of [[52, 5], [-20, 3], [-62, 2], [0, 2]] as const) for (let i = 0; i < n; i++) {
+    const sk = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.5, 1.6), skyM); sk.position.set(x - (n - 1) * 1.8 + i * 3.6, DECK_BOAT + 2.1, 0); ship.add(sk);
+  }
+  // deck lamps along the boat deck and the poop (bloom picks them up)
+  const lampM = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 2.3, 1.2), fog: false });
+  for (const side of [1, -1]) {
+    for (let x = -92; x <= 84; x += 11) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), lampM); l.position.set(x, DECK_BOAT + 2.6, side * 11.6); ship.add(l); }
+    for (let x = -130; x <= -104; x += 8) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), lampM); l.position.set(x, HULL_H + 3.0, side * 8.8); ship.add(l); }
+  }
   // ventilator cowls along the boat deck
   for (let i = 0; i < 10; i++) {
     const v = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 2.2, 10), mat(BUFF));
@@ -183,11 +252,30 @@ export function buildTitanic(opts: { lights?: number } = {}) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, h, 10), mat("#c8a46a"));
     m.position.set(mx, HULL_H + h / 2, 0); m.rotation.z = THREE.MathUtils.degToRad(5); m.castShadow = true; ship.add(m);
   }
+  // rigging: fore and back stays, shrouds, and the Marconi aerial between the mast heads
+  const mastTop = (mx: number, h: number) => new THREE.Vector3(mx - Math.sin(THREE.MathUtils.degToRad(5)) * h, HULL_H + h * Math.cos(THREE.MathUtils.degToRad(5)), 0);
+  const fT = mastTop(95, 50), mT = mastTop(-88, 46), rigM = mat("#33303a");
+  ship.add(wire(fT, new THREE.Vector3(HALF - 1, HULL_H + 1.2, 0), 0.09, rigM));
+  ship.add(wire(mT, new THREE.Vector3(-HALF + 2, HULL_H + 1.5, 0), 0.09, rigM));
+  for (const z of [-1, 1]) {
+    for (const dx of [-4, 0, 4]) ship.add(wire(fT, new THREE.Vector3(95 + dx, HULL_H + 1.0, z * 10.5), 0.06, rigM));
+    for (const dx of [-4, 0, 4]) ship.add(wire(mT, new THREE.Vector3(-88 + dx, HULL_H + 1.0, z * 10.5), 0.06, rigM));
+    ship.add(wire(fT.clone().add(new THREE.Vector3(0, -1.5, z * 0.6)), mT.clone().add(new THREE.Vector3(0, -1.5, z * 0.6)), 0.05, rigM)); // aerial wires
+  }
+  // name on the stern counter
+  {
+    const cv = document.createElement("canvas"); cv.width = 1024; cv.height = 256; const g = cv.getContext("2d")!;
+    g.fillStyle = "#e8c35a"; g.textAlign = "center"; g.font = "bold 120px Georgia, serif"; g.fillText("TITANIC", 512, 128);
+    g.font = "bold 64px Georgia, serif"; g.fillText("LIVERPOOL", 512, 220);
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+    const nm = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 1.9), new THREE.MeshLambertMaterial({ map: tx, transparent: true, depthWrite: false }));
+    nm.position.set(-HALF - 0.15, HULL_H - 4, 0); nm.rotation.y = -Math.PI / 2; nm.renderOrder = 2; ship.add(nm);
+  }
   // crow's nest on the foremast
   const cn = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 0.8, 1.6, 12), mat(WHITE)); cn.position.set(93.2, HULL_H + 28, 0); ship.add(cn);
   // forecastle and poop raised decks (white rails suggested by thin boxes)
-  ship.add(box(36, 1.0, 22, mat("#d9c9a6"), 112, HULL_H, 0));
-  ship.add(box(30, 1.0, 20, mat("#d9c9a6"), -118, HULL_H, 0));
+  ship.add(deckBox(36, 1.0, 22, mat(WHITE), 112, HULL_H, 0));
+  ship.add(deckBox(30, 1.0, 20, mat(WHITE), -118, HULL_H, 0));
   // all 16 wooden lifeboats are already gone (2:15 am): empty Welin davits along the boat deck edges
   const dav = mat("#e8e2d6");
   for (const side of [1, -1]) for (let i = 0; i < 16; i++) {
