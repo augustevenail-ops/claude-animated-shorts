@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { mat } from "./common";
 
 export const L = 269, HALF = L / 2, HULL_H = 20, DRAFT = 10.5, DECK_BOAT = 27.5;
-const BUFF = "#d4913c", WHITE = "#efe9dc";
+const BUFF = "#ddd0b4", WHITE = "#e4e6ec"; // pale cream funnels and a cool white, as on the night reference
 
 export const halfWidth = (x: number) => {
   const mid = 14;
@@ -24,10 +24,10 @@ function hullTex() {
   const em = document.createElement("canvas"); em.width = w; em.height = h;
   const g = cv.getContext("2d")!, e = em.getContext("2d")!;
   const yOf = (m: number) => h - (m / HULL_H) * h;
-  g.fillStyle = "#7e2630"; g.fillRect(0, 0, w, h); // antifouling red
+  g.fillStyle = "#231a20"; g.fillRect(0, 0, w, h); // antifouling: reads near black at night, no red
   { let q = 5; const rr = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
-    for (let i = 0; i < 1200; i++) { g.fillStyle = `rgba(${rr() < 0.5 ? "200,90,90" : "40,0,20"},${0.05 + 0.06 * rr()})`; g.fillRect(rr() * w, yOf(DRAFT) + rr() * (h - yOf(DRAFT)), 30 + rr() * 140, 2 + rr() * 6); } }
-  g.fillStyle = "#1d1e2c"; g.fillRect(0, 0, w, yOf(DRAFT));
+    for (let i = 0; i < 1200; i++) { g.fillStyle = `rgba(${rr() < 0.5 ? "90,70,80" : "0,0,0"},${0.05 + 0.06 * rr()})`; g.fillRect(rr() * w, yOf(DRAFT) + rr() * (h - yOf(DRAFT)), 30 + rr() * 140, 2 + rr() * 6); } }
+  g.fillStyle = "#14151c"; g.fillRect(0, 0, w, yOf(DRAFT));
   // painted plating: horizontal strakes, staggered butts, faint rivet rows, brushy value variation
   { let q = 3; const rr = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
     for (let i = 0; i < 2200; i++) { g.fillStyle = `rgba(${rr() < 0.5 ? "120,130,190" : "0,0,10"},${0.04 + 0.05 * rr()})`; g.fillRect(rr() * w, rr() * yOf(DRAFT), 30 + rr() * 120, 2 + rr() * 5); }
@@ -35,7 +35,7 @@ function hullTex() {
       for (let x = (k % 2) * 60; x < w; x += 120) { g.fillStyle = "rgba(0,0,0,0.22)"; g.fillRect(x, y, 2, yOf(DRAFT) / 7); } } }
   { const gr = g.createLinearGradient(0, 0, 0, yOf(DRAFT)); gr.addColorStop(0, "rgba(140,160,240,0.16)"); gr.addColorStop(0.5, "rgba(90,100,180,0.05)"); gr.addColorStop(1, "rgba(0,0,0,0.18)");
     g.fillStyle = gr; g.fillRect(0, 0, w, yOf(DRAFT)); } // starlight sheen on the upper plating, darker towards the water
-  g.fillStyle = "#e9e3d6"; g.fillRect(0, yOf(DRAFT) - 3, w, 6); // boot-top line
+  g.fillStyle = "#5a5c66"; g.fillRect(0, yOf(DRAFT) - 2, w, 4); // boot-top line, dimmed
   g.fillStyle = "#d9a441"; g.fillRect(0, yOf(HULL_H - 0.9), w, 5); // gold sheer line
   e.fillStyle = "#000"; e.fillRect(0, 0, w, h);
   // plating seams (faint)
@@ -251,9 +251,9 @@ export function buildTitanic(opts: { lights?: number } = {}) {
     for (let x = -130; x <= -104; x += 8) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), lampM); l.position.set(x, HULL_H + 3.0, side * 8.8); ship.add(l); halo(x, HULL_H + 3.0, side * 8.8); }
   }
   // warm practical lights: deck lamps and the glow at the funnel feet light the white decks, the funnels from below and the nearby ice
-  const warmL = new THREE.Color(1.0, 0.62, 0.3);
-  for (const [x, y, z, I] of [[-90, DECK_BOAT + 3, 13, 140], [-66, DECK_BOAT + 3, -13, 140], [-44, DECK_BOAT + 3, 13, 140], [-20, DECK_BOAT + 3, -13, 140], [4, DECK_BOAT + 3, 13, 140], [28, DECK_BOAT + 3, -13, 140], [52, DECK_BOAT + 3, 13, 140], [76, DECK_BOAT + 3, -13, 140],
-    [42, DECK_BOAT + 1.5, 0, 150], [15, DECK_BOAT + 1.5, 0, 150], [-12, DECK_BOAT + 1.5, 0, 150], [-39, DECK_BOAT + 1.5, 0, 150],
+  const warmL = new THREE.Color(1.0, 0.58, 0.24);
+  for (const [x, y, z, I] of [[-90, DECK_BOAT + 3, 13, 200], [-66, DECK_BOAT + 3, -13, 200], [-44, DECK_BOAT + 3, 13, 200], [-20, DECK_BOAT + 3, -13, 200], [4, DECK_BOAT + 3, 13, 200], [28, DECK_BOAT + 3, -13, 200], [52, DECK_BOAT + 3, 13, 200], [76, DECK_BOAT + 3, -13, 200],
+    [42, DECK_BOAT + 1.5, 0, 210], [15, DECK_BOAT + 1.5, 0, 210], [-12, DECK_BOAT + 1.5, 0, 210], [-39, DECK_BOAT + 1.5, 0, 210],
     [-118, HULL_H + 4, 0, 170], [-100, HULL_H + 4, 12, 120], [60, HULL_H + 3.5, 15, 120], [-30, HULL_H + 3.5, -15, 120]] as const) {
     const pl = new THREE.PointLight(warmL, I, 60, 2); pl.position.set(x, y, z); pl.castShadow = false; ship.add(pl);
   }
@@ -311,7 +311,7 @@ export function buildTitanic(opts: { lights?: number } = {}) {
   for (let a = -1.4; a <= 1.4; a += 0.1) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.1, 0.12), railM); p.position.set(-120 - 12 * Math.cos(a), HULL_H + 1.6, 9.5 * Math.sin(a)); ship.add(p); }
   // rudder + three propellers (visible once the stern lifts)
   const bronze = mat("#8a6a3a");
-  const rud = new THREE.Mesh(new THREE.BoxGeometry(4.6, 12.5, 0.9), mat("#7a2630")); rud.position.set(-HALF + 3.6, 8.4, 0); ship.add(rud);
+  const rud = new THREE.Mesh(new THREE.BoxGeometry(4.6, 12.5, 0.9), mat("#231a20")); rud.position.set(-HALF + 3.6, 8.4, 0); ship.add(rud);
   const prop = (x: number, y: number, z: number, r: number, n: number) => {
     const p = new THREE.Group();
     for (let i = 0; i < n; i++) {

@@ -251,7 +251,7 @@ function makeSky(center: THREE.Vector3, shipDir: THREE.Vector3, t: number, moonO
   const dome = new THREE.Mesh(new THREE.SphereGeometry(4000, 64, 32), m); dome.layers.set(NOINK); dome.frustumCulled = false; g.add(dome);
   const tex = radialTex([[0, "rgba(255,255,255,1)"], [0.3, "rgba(255,255,255,0.9)"], [1, "rgba(255,255,255,0)"]]);
   let s = 11; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  for (const [n, size, bright] of [[13000, 2.4, 1.5], [1800, 4.2, 2.8], [180, 8, 5.5]] as const) {
+  for (const [n, size, bright] of [[24000, 2.6, 1.6], [3600, 4.4, 2.8], [320, 7.5, 5.0]] as const) {
     const pos: number[] = [], col: number[] = [];
     for (let i = 0; i < n; i++) {
       const az = r() * Math.PI * 2, el = Math.asin(0.02 + 0.98 * r() ** 0.9);
