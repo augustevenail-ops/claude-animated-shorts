@@ -38,6 +38,14 @@ const TWO_TONE = /* glsl */ `
   reflectedLight.directDiffuse = alb * ( mix( uShadeCol, lit, sunTerm ) * skyK + uBounce * facing * clamp( 1.0 - dot( geometryNormal, upV ), 0.0, 1.0 ) * ( 1.0 - sunTerm ) )
     + uShadeLift * LIFT_K * ( 1.0 - sunTerm );
   reflectedLight.indirectDiffuse = vec3( 0.0 );                               // hemisphere/fill no longer used here
+#if NUM_POINT_LIGHTS > 0
+  // practical lights (ship lamps): added on top of the two-tone base, soft wrap so they read as warm pools
+  for ( int pi = 0; pi < NUM_POINT_LIGHTS; pi ++ ) {
+    IncidentLight pl; getPointLightInfo( pointLights[ pi ], geometryPosition, pl );
+    float pnl = max( dot( geometryNormal, pl.direction ), 0.0 );
+    reflectedLight.directDiffuse += alb * pl.color * ( 0.3 + 0.7 * pnl );
+  }
+#endif
 }
 #endif
 `;
@@ -52,7 +60,7 @@ export function twoTone<T extends THREE.MeshLambertMaterial | THREE.MeshPhongMat
       .replace("#include <lights_fragment_begin>", "float sunVis = 1.0;\n" + LFB)
       .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + TWO_TONE);
   };
-  m.customProgramCacheKey = () => "twoTone5_" + liftK.toFixed(3);
+  m.customProgramCacheKey = () => "twoTone6_" + liftK.toFixed(3);
   return m;
 }
 

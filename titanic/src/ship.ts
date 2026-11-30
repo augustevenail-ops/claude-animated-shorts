@@ -159,7 +159,11 @@ function houseTex(rows: number, len: number) {
     for (let i = 0; i < n; i++) {
       const x = ((i + 0.5) / n) * w, y = row * 128 + 40;
       g.fillStyle = "#4a5266"; g.fillRect(x - 0.32 * (w / n), y, 0.64 * (w / n), 48);
-      if (r() < 0.82) { e.fillStyle = "#fff"; e.fillRect(x - 0.32 * (w / n), y, 0.64 * (w / n), 48); }
+      if (r() < 0.82) {
+        const gl = e.createRadialGradient(x, y + 24, 0, x, y + 24, 0.9 * (w / n) + 30); gl.addColorStop(0, "rgba(255,255,255,0.22)"); gl.addColorStop(1, "rgba(255,255,255,0)");
+        e.fillStyle = gl; e.fillRect(x - 0.9 * (w / n) - 30, row * 128, 1.8 * (w / n) + 60, 128); // light spilling onto the white wall
+        e.fillStyle = "#fff"; e.fillRect(x - 0.32 * (w / n), y, 0.64 * (w / n), 48);
+      }
     }
   }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
@@ -238,9 +242,20 @@ export function buildTitanic(opts: { lights?: number } = {}) {
   }
   // deck lamps along the boat deck and the poop (bloom picks them up)
   const lampM = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 2.3, 1.2), fog: false });
+  const haloC = document.createElement("canvas"); haloC.width = haloC.height = 64; { const hg = haloC.getContext("2d")!, gr = hg.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,200,120,0.85)"); gr.addColorStop(0.25, "rgba(255,170,80,0.3)"); gr.addColorStop(1, "rgba(255,140,60,0)"); hg.fillStyle = gr; hg.fillRect(0, 0, 64, 64); }
+  const haloT = new THREE.CanvasTexture(haloC); haloT.colorSpace = THREE.SRGBColorSpace;
+  const haloM = new THREE.SpriteMaterial({ map: haloT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  const halo = (x: number, y: number, z: number, k = 3.2) => { const h = new THREE.Sprite(haloM); h.scale.set(k, k, 1); h.position.set(x, y, z); h.layers.set(3); ship.add(h); };
   for (const side of [1, -1]) {
-    for (let x = -92; x <= 84; x += 11) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), lampM); l.position.set(x, DECK_BOAT + 2.6, side * 11.6); ship.add(l); }
-    for (let x = -130; x <= -104; x += 8) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), lampM); l.position.set(x, HULL_H + 3.0, side * 8.8); ship.add(l); }
+    for (let x = -92; x <= 84; x += 11) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), lampM); l.position.set(x, DECK_BOAT + 2.6, side * 11.6); ship.add(l); halo(x, DECK_BOAT + 2.6, side * 11.6); }
+    for (let x = -130; x <= -104; x += 8) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), lampM); l.position.set(x, HULL_H + 3.0, side * 8.8); ship.add(l); halo(x, HULL_H + 3.0, side * 8.8); }
+  }
+  // warm practical lights: deck lamps and the glow at the funnel feet light the white decks, the funnels from below and the nearby ice
+  const warmL = new THREE.Color(1.0, 0.62, 0.3);
+  for (const [x, y, z, I] of [[-90, DECK_BOAT + 3, 13, 140], [-66, DECK_BOAT + 3, -13, 140], [-44, DECK_BOAT + 3, 13, 140], [-20, DECK_BOAT + 3, -13, 140], [4, DECK_BOAT + 3, 13, 140], [28, DECK_BOAT + 3, -13, 140], [52, DECK_BOAT + 3, 13, 140], [76, DECK_BOAT + 3, -13, 140],
+    [42, DECK_BOAT + 1.5, 0, 150], [15, DECK_BOAT + 1.5, 0, 150], [-12, DECK_BOAT + 1.5, 0, 150], [-39, DECK_BOAT + 1.5, 0, 150],
+    [-118, HULL_H + 4, 0, 170], [-100, HULL_H + 4, 12, 120], [60, HULL_H + 3.5, 15, 120], [-30, HULL_H + 3.5, -15, 120]] as const) {
+    const pl = new THREE.PointLight(warmL, I, 60, 2); pl.position.set(x, y, z); pl.castShadow = false; ship.add(pl);
   }
   // ventilator cowls along the boat deck
   for (let i = 0; i < 10; i++) {
