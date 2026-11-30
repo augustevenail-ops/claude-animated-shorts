@@ -57,7 +57,7 @@ export function setup(cv: HTMLCanvasElement, fov: number) {
   renderer.setPixelRatio(1); renderer.setSize(W, H, false);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
-  const cam = new THREE.PerspectiveCamera(fov, W / H, 0.2, 4000);
+  const cam = new THREE.PerspectiveCamera(fov, W / H, 1.0, 6000);
   cam.layers.enable(NOINK);
   const sun = new THREE.DirectionalLight("#ffffff", 1);
   sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);

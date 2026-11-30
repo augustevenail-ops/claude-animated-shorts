@@ -64,14 +64,15 @@ function makeSea(cam: THREE.PerspectiveCamera) {
         vec3 nf2 = facetN(p, 8.0, 7.0);                                  // mid facets
         float e = 0.6; vec3 ns = normalize(vec3(seaH(p - vec2(e,0)) - seaH(p + vec2(e,0)), 2.0*e/3.0, seaH(p - vec2(0,e)) - seaH(p + vec2(0,e))));
         vec3 n = normalize(mix(mix(nf, nf2, smoothstep(40.0, 160.0, dist)), ns, smoothstep(250.0, 900.0, dist)));
+        vec3 nR = normalize(mix(vec3(0.0, 1.0, 0.0), n, 0.4));
         float tone = dot(n, normalize(vec3(-0.35, 1.0, 0.55)));
         vec3 base = mix(deep, mid, smoothstep(0.93, 0.975, tone));
         base = mix(base, light, smoothstep(0.982, 0.997, tone));
         float ndv = max(dot(n, V), 0.0);
-        float fres = mix(0.18, 0.7, pow(1.0 - ndv, 3.0));
-        vec4 uv = vUvR; uv.xy += vec2(n.x * 0.5, n.z * 2.4) * 0.12 * uv.w;
+        float fres = mix(0.3, 0.92, pow(1.0 - max(dot(nR, V), 0.0), 3.0));
+        vec4 uv = vUvR; uv.xy += vec2(nR.x * 0.35, nR.z * 1.6) * 0.07 * uv.w;
         vec3 refl = texture2DProj(tDiffuse, uv).rgb;
-        vec3 col = mix(base, refl, fres * 0.4);
+        vec3 col = mix(base, refl, fres * 0.62);
         col += max(refl - vec3(0.55), 0.0) * 1.6;                          // light streaks from the ship
         float h = seaH(p);
         float foam = smoothstep(0.30, 0.42, h + 0.18 * (vnoise(p * 0.9) - 0.5)) * (1.0 - smoothstep(60.0, 300.0, dist));
@@ -84,7 +85,7 @@ function makeSea(cam: THREE.PerspectiveCamera) {
         #include <colorspace_fragment>
       }`,
   };
-  const sea = new Reflector(geo, { textureWidth: 540, textureHeight: 960, clipBias: 0.003, shader, multisample: 0 });
+  const sea = new Reflector(geo, { textureWidth: 1080, textureHeight: 1920, clipBias: 0.003, shader, multisample: 4 });
   sea.rotation.x = -Math.PI / 2;
   (sea as unknown as { camera: THREE.Camera }).camera.layers.enableAll();
   sea.layers.set(NOINK);
@@ -188,8 +189,8 @@ function lifeboat() {
   const plank = (base: string, line: string) => { const cv = document.createElement("canvas"); cv.width = 512; cv.height = 256; const g = cv.getContext("2d")!; g.fillStyle = base; g.fillRect(0, 0, 512, 256);
     for (let k = 0; k < 10; k++) { g.fillStyle = line; g.fillRect(0, k * 25.6, 512, 3); } for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.06})`; g.fillRect(Math.random() * 512, Math.random() * 256, 40 + Math.random() * 80, 3); }
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const outer = new THREE.Mesh(geo, mat("#ffffff", { map: plank("#f4f0ea", "rgba(60,60,120,0.35)"), side: THREE.FrontSide }));
-  const inner = new THREE.Mesh(geo, mat("#ffffff", { map: plank("#b07a52", "rgba(60,30,20,0.5)"), side: THREE.BackSide }));
+  const outer = new THREE.Mesh(geo, mat("#ffffff", { map: plank("#f4f0ea", "rgba(60,60,120,0.35)"), side: THREE.BackSide }));
+  const inner = new THREE.Mesh(geo, mat("#ffffff", { map: plank("#b07a52", "rgba(60,30,20,0.5)"), side: THREE.FrontSide }));
   grp.add(outer, inner);
   // gunwale
   const rim: THREE.Vector3[] = []; for (let i = 0; i <= 40; i++) { const t = -1 + (2 * i) / 40, w = B * Math.pow(Math.max(0, 1 - t * t), 0.55); rim.push(new THREE.Vector3(t * Lh, D + 0.25 * t * t, w)); }
@@ -206,8 +207,8 @@ export function hook3d(cv: HTMLCanvasElement, q: URLSearchParams) {
   const CP0 = new THREE.Vector3(70, 2.7, 600);
   const CP = new THREE.Vector3(70 - t * 1.0, 2.7 + t * 0.12, 600 - t * 0.6), LK = new THREE.Vector3(80 - t * 1.0, Number(q.get("ly") ?? 14), 0);
   cam.position.copy(CP); cam.lookAt(LK); cam.rotateZ(0.018); cam.far = 6000; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-  applyPreset(NIGHT2, scene, sun);
-  sun.position.set(-500, 700, 500); sun.target.position.set(80, 0, 0);
+  applyPreset(NIGHT2, scene, sun); sun.castShadow = false;
+  sun.position.set(450, 650, 700); sun.target.position.set(80, 0, 0);
   const sc = sun.shadow.camera as THREE.OrthographicCamera; sc.left = -260; sc.right = 260; sc.top = 200; sc.bottom = -200; sc.near = 10; sc.far = 2000; sc.updateProjectionMatrix();
   sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.5;
 
@@ -270,7 +271,7 @@ export function hook3d(cv: HTMLCanvasElement, q: URLSearchParams) {
 
   // ---- post: ink (long range), lens blur focused on the ship, bloom, grade ----
   const focus = Number(q.get("focus") ?? 160);
-  const { composer, render } = compose(renderer, scene, cam, GRADE_N2, focus, Number(q.get("blur") ?? 0.32), { fadeNear: 900, fadeFar: 3000, distFar: 700, widthFar: 2.4, widthNear: 4.2 });
+  const { composer, render } = compose(renderer, scene, cam, GRADE_N2, focus, Number(q.get("blur") ?? 0.32), { fadeNear: 900, fadeFar: 3000, distFar: 700, widthFar: 1.9, widthNear: 3.0 });
   void composer;
   render();
 }

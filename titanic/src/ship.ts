@@ -11,7 +11,7 @@ const BUFF = "#d4913c", WHITE = "#efe9dc";
 const halfWidth = (x: number) => {
   const mid = 14;
   if (x > 40) { const t = (x - 40) / (HALF - 40); return mid * Math.max(0.03, 1 - t ** 2.1); } // fine bow
-  if (x < -95) { const t = (-95 - x) / (HALF - 95); return mid * Math.max(0.28, Math.sqrt(Math.max(0, 1 - t ** 2.2))); } // rounded counter stern
+  if (x < -70) { const t = (-70 - x) / (HALF - 70); return mid * (0.3 + 0.7 * Math.cos((t * Math.PI) / 2) ** 0.75); } // long smooth run to the rounded counter stern
   return mid;
 };
 /** keel height at x: the stern bottom sweeps up to the counter */
@@ -145,7 +145,7 @@ export function buildTitanic(opts: { lights?: number } = {}) {
   const ship = new THREE.Group();
   const { t, te } = hullTex();
   const hullMat = mat("#ffffff", { map: t, emissiveMap: te, emissive: WARM.clone().multiplyScalar(opts.lights ?? 1), emissiveIntensity: 1, side: THREE.DoubleSide });
-  const hull = new THREE.Mesh(hullGeo(), hullMat); hull.castShadow = true; hull.receiveShadow = true;
+  const hull = new THREE.Mesh(hullGeo(), (globalThis as any).HULLDBG ? new THREE.MeshNormalMaterial() : hullMat); hull.castShadow = true; hull.receiveShadow = true;
   ship.add(hull);
   // B deck (white band on top of the hull, set in a little), A deck promenade, boat deck house
   ship.add(house(200, 3.2, 25, 1, -8, HULL_H));
@@ -160,11 +160,14 @@ export function buildTitanic(opts: { lights?: number } = {}) {
   // four funnels, raked aft, elliptical, buff with black tops; 4th (dummy) aft
   const fxs = [42, 15, -12, -39];
   for (const fx of fxs) {
-    const g = new THREE.CylinderGeometry(3.0, 3.3, 19, 28, 1, false); g.scale(1.25, 1, 1);
+    const g = new THREE.CylinderGeometry(3.06, 3.3, 14.8, 28, 1, false); g.scale(1.25, 1, 1);
     const f = new THREE.Group();
-    const body = new THREE.Mesh(g, mat(BUFF)); body.position.y = 9.5; body.castShadow = true; body.receiveShadow = true;
-    const topG = new THREE.CylinderGeometry(3.02, 3.02, 4.2, 28, 1, true); topG.scale(1.25, 1, 1);
-    const top = new THREE.Mesh(topG, mat("#17161b", { side: THREE.DoubleSide })); top.position.y = 19 - 2.1 + 0.01;
+    const body = new THREE.Mesh(g, mat(BUFF)); body.position.y = 7.4; body.castShadow = true; body.receiveShadow = true;
+    const topG = new THREE.CylinderGeometry(3.0, 3.06, 4.2, 28, 1, true); topG.scale(1.25, 1, 1);
+    const top = new THREE.Mesh(topG, mat("#1a1922", { side: THREE.DoubleSide })); top.position.y = 19 - 2.1 + 0.01;
+    // flat dark mouth set just below the rim, plus the two steam pipes on the aft side
+    const mouth = new THREE.Mesh(new THREE.CircleGeometry(2.7, 28).rotateX(-Math.PI / 2).scale(1.25, 1, 1), new THREE.MeshBasicMaterial({ color: 0x050409 })); mouth.position.y = 18.4; f.add(mouth);
+
     const band = new THREE.Mesh(new THREE.TorusGeometry(3.05, 0.12, 6, 32).rotateX(Math.PI / 2).scale(1.25, 1, 1), mat("#8a5a2a")); band.position.y = 13;
     f.add(body, top, band);
     f.position.set(fx, DECK_BOAT - 0.5, 0); f.rotation.z = THREE.MathUtils.degToRad(5.5);
@@ -205,7 +208,7 @@ export function buildTitanic(opts: { lights?: number } = {}) {
   for (let a = -1.4; a <= 1.4; a += 0.1) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.1, 0.12), railM); p.position.set(-120 - 12 * Math.cos(a), HULL_H + 1.6, 9.5 * Math.sin(a)); ship.add(p); }
   // rudder + three propellers (visible once the stern lifts)
   const bronze = mat("#8a6a3a");
-  const rud = new THREE.Mesh(new THREE.BoxGeometry(4.5, 14, 0.8), mat("#7a2620")); rud.position.set(-HALF - 1.5, 9, 0); ship.add(rud);
+  const rud = new THREE.Mesh(new THREE.BoxGeometry(4.6, 12.5, 0.9), mat("#7a2630")); rud.position.set(-HALF + 3.6, 8.4, 0); ship.add(rud);
   const prop = (x: number, y: number, z: number, r: number, n: number) => {
     const p = new THREE.Group();
     for (let i = 0; i < n; i++) {
@@ -215,7 +218,7 @@ export function buildTitanic(opts: { lights?: number } = {}) {
     const hub = new THREE.Mesh(new THREE.SphereGeometry(r * 0.18, 10, 8), bronze); p.add(hub);
     p.position.set(x, y, z); ship.add(p);
   };
-  prop(-HALF + 3, 5.5, 0, 2.5, 4); prop(-HALF + 14, 6.5, 9.5, 3.6, 3); prop(-HALF + 14, 6.5, -9.5, 3.6, 3);
+  prop(-HALF + 7.5, 5.2, 0, 2.5, 4); prop(-HALF + 14, 6.5, 9.5, 3.6, 3); prop(-HALF + 14, 6.5, -9.5, 3.6, 3);
   // shafts bossing to the wing props
   for (const z of [9.5, -9.5]) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 18, 8).rotateZ(Math.PI / 2), mat("#1b1b20")); s.position.set(-HALF + 22, 6.5, z * 0.85); ship.add(s); }
   ship.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
