@@ -402,8 +402,11 @@ export function hook3d(cv: HTMLCanvasElement, q: URLSearchParams) {
     if (r() < 0.6) { const g2 = new THREE.Mesh(wlGeo, wlMat); g2.scale.set(2 + r() * 3, 1, 1 + r()); g2.position.set(P.x + (r() - 0.5) * 4, 0.2, P.z + side * (2 + r() * 4) * -1); g2.layers.set(NOINK); scene.add(g2); }
   }
 
-  const streams = makeStreams(emitters.filter((e) => e.kind === 1), t, 31); scene.add(streams.grp);
-  scene.add(makeSpray([...emitters.filter((e) => e.kind === 0 && r() < 0.5), ...streams.landings, ...streams.landings], t, 77));
+  // water jets removed at the director's request (makeStreams / makeSpray kept above, unused, with q "jets=1" to bring them back)
+  if (q.get("jets") === "1") {
+    const streams = makeStreams(emitters.filter((e) => e.kind === 1), t, 31); scene.add(streams.grp);
+    scene.add(makeSpray([...emitters.filter((e) => e.kind === 0 && r() < 0.5), ...streams.landings, ...streams.landings], t, 77));
+  }
 
   // ---- ice: a field of bergs all round the shot, kept clear of the ship and of the drone's path ----
   const ir = rng(4242); const bergFoam = radialTex([[0, "rgba(255,255,255,0.35)"], [0.7, "rgba(235,245,255,0.18)"], [1, "rgba(235,245,255,0)"]]);
