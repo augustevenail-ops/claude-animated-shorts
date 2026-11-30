@@ -8,6 +8,14 @@ Le style reprend les planches de `references/`.
 - `src/charlib.js` : les personnages dessinés dans le style des références, posés comme cartes dans la scène.
 - Image finale : contours encrés, flou de profondeur, halos (bloom), étalonnage. Le code vient de `templates/bridge/`.
 
+## Boîte à outils commune à tous les plans
+- `src/finish.ts` : finition cinéma, dernière passe. Elle donne des ombres froides et des lumières chaudes, un vignettage, une aberration chromatique sur les bords et un grain animé. Deux préréglages existent : `FINISH_NIGHT` et `FINISH_DAY`. `compose()` l'applique par défaut.
+- `src/common.ts` : bloom plus large pour que les lumières pratiques rayonnent dans l'air. Le préréglage `rim` donne un liseré froid sur les silhouettes.
+- `src/shade.ts` : le shader deux tons gère le liseré froid. Il gère aussi les lumières ponctuelles et une lueur de zone (`setAreaGlow`) : une grande source chaude, comme un navire, un feu ou une ville, qui réchauffe le décor alentour.
+- Encre : les contours s'affinent et s'effacent avec la distance (perspective atmosphérique).
+- Mer : les reflets froids s'atténuent et les lumières chaudes restent.
+- Glace : bord turquoise immergé autour de chaque bloc.
+
 ## Rendu
 ```
 npm install

@@ -6,7 +6,8 @@ import * as THREE from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { setup, compose, applyPreset, Preset, mat, radialTex } from "./common";
 import { buildTitanic, iceberg, DECK_BOAT, HULL_H, HALF, halfWidth } from "./ship";
-import { untone } from "./shade";
+import { untone, setAreaGlow } from "./shade";
+import { FINISH_NIGHT } from "./finish";
 import { NOINK } from "./ink";
 import { GradeParams } from "./grade";
 import { drawChar } from "./charlib.js";
@@ -14,7 +15,7 @@ import { drawChar } from "./charlib.js";
 const NIGHT2: Preset = {
   lit: [0.32, 0.41, 0.74], shade: [0.055, 0.07, 0.22], lift: [0.015, 0.025, 0.09], lambert: 0.45, sideK: 0.85, term: 0.3, sat: 1.1, bounce: [0, 0, 0],
   charTint: [0.7, 0.78, 1.0], charShade: 0.8, charGrad: 0.1, bodyGrad: 0.25, sideTint: [0.8, 0.85, 1.0],
-  sunCol: "#a8b8ff", sunI: 1.0, fog: "#4a5edc", fogNear: 250, fogFar: 2600,
+  sunCol: "#a8b8ff", sunI: 1.0, fog: "#4a5edc", fogNear: 250, fogFar: 2600, rim: [0.05, 0.08, 0.2],
 };
 const GRADE_N2: GradeParams = { ky: [0, 0.055, 0.17, 0.42, 0.7, 0.9, 1], sat: [1.05, 1.15, 1.05], tintS: [0.03, -0.004], tintM: [0.015, 0], tintH: [-0.01, 0.008], vig: [0.28, 0.38] };
 
@@ -172,15 +173,16 @@ function makeSea(cam: THREE.PerspectiveCamera) {
         base = mix(base, deep * 0.8, smoothstep(0.3, 0.1, pch) * 0.35);
         float ndv = max(dot(n, V), 0.0);
         float fres = mix(0.3, 0.92, pow(1.0 - max(dot(nR, V), 0.0), 3.0));
-        vec4 uv = vUvR; uv.xy += vec2(nR.x * 0.35, nR.z * 1.6) * 0.07 * uv.w;
+        vec4 uv = vUvR; uv.xy += vec2(nR.x * 0.12, nR.z * 1.6) * 0.06 * uv.w;
         vec3 refl = texture2DProj(tDiffuse, uv).rgb;
+        refl *= mix(0.5, 1.0, clamp((refl.r - refl.b) * 4.0 + 0.15, 0.0, 1.0)); // cool reflections (ice, sky) sink, warm lights stay
         vec3 col = mix(base, refl, fres * 0.62);
         col += max(refl - vec3(0.55), 0.0) * 1.6;                          // light streaks from the ship
         // light trails: the lit windows smeared down the swell, broken by the waves
         vec3 trail = vec3(0.0);
         for (int i = -8; i <= 8; i++) {
           float fi = float(i); vec4 u2 = uv; u2.y += fi * 0.013 * uv.w;
-          u2.x += sin(p.y * 0.9 + fi * 1.7 + uTime * 2.2) * 0.003 * uv.w;
+          u2.x += sin(p.y * 0.9 + fi * 1.7 + uTime * 2.2) * 0.0012 * uv.w;
           trail += max(texture2DProj(tDiffuse, u2).rgb - vec3(0.5), 0.0) * (1.0 - abs(fi) / 9.0);
         }
         col += trail * 0.3 * (0.55 + 0.9 * vnoise(p * 0.5 + uTime));
@@ -212,10 +214,10 @@ function makeSky(center: THREE.Vector3, shipDir: THREE.Vector3, t: number, moonO
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: {
       c0: { value: c[0] }, c1: { value: c[1] }, c2: { value: c[2] }, c3: { value: c[3] }, c4: { value: c[4] },
-      uCloud: { value: untone("#1c3088") }, uWarm: { value: new THREE.Color(0.55, 0.26, 0.09) }, uShip: { value: shipDir }, uMoon: { value: MOON }, uMoonOn: { value: moonOn ? 1 : 0 },
+      uCloud: { value: untone("#1c3088") }, uHaze: { value: untone("#3556b0") }, uWarm: { value: new THREE.Color(0.55, 0.26, 0.09) }, uShip: { value: shipDir }, uMoon: { value: MOON }, uMoonOn: { value: moonOn ? 1 : 0 },
     },
     vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }`,
-    fragmentShader: `uniform vec3 c0,c1,c2,c3,c4,uCloud,uWarm,uShip,uMoon; uniform float uMoonOn; varying vec3 vD;
+    fragmentShader: `uniform vec3 c0,c1,c2,c3,c4,uCloud,uWarm,uShip,uMoon,uHaze; uniform float uMoonOn; varying vec3 vD;
       float hsh(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
       float vn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
         return mix(mix(mix(hsh(i),hsh(i+vec3(1,0,0)),f.x),mix(hsh(i+vec3(0,1,0)),hsh(i+vec3(1,1,0)),f.x),f.y),
@@ -223,6 +225,7 @@ function makeSky(center: THREE.Vector3, shipDir: THREE.Vector3, t: number, moonO
       float fbm(vec3 p){ float s=0.0,a=0.5; for(int i=0;i<5;i++){ s+=a*vn(p); p*=2.03; a*=0.5; } return s; }
       void main(){ float el = degrees(asin(clamp(vD.y,-1.0,1.0)));
         vec3 c = mix(c0,c1,smoothstep(0.0,4.0,el)); c = mix(c,c2,smoothstep(4.0,14.0,el)); c = mix(c,c3,smoothstep(14.0,32.0,el)); c = mix(c,c4,smoothstep(32.0,75.0,el));
+        c = mix(c, uHaze, (1.0 - smoothstep(0.0, 7.0, el)) * 0.5); // pale haze band sitting on the horizon
         // milky way: a cloudy band along a tilted great circle, with dark dust lanes and fine star-cloud grain
         vec3 ax = normalize(vec3(0.75, 0.55, 0.36)); float band = exp(-pow(dot(vD, ax) / 0.16, 2.0));
         float cl = fbm(vD * 6.0), dust = fbm(vD * 14.0 + 3.0), grain = vn(vD * 60.0);
@@ -251,7 +254,11 @@ function makeSky(center: THREE.Vector3, shipDir: THREE.Vector3, t: number, moonO
   const dome = new THREE.Mesh(new THREE.SphereGeometry(4000, 64, 32), m); dome.layers.set(NOINK); dome.frustumCulled = false; g.add(dome);
   const tex = radialTex([[0, "rgba(255,255,255,1)"], [0.3, "rgba(255,255,255,0.9)"], [1, "rgba(255,255,255,0)"]]);
   let s = 11; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  for (const [n, size, bright] of [[24000, 2.6, 1.6], [3600, 4.4, 2.8], [320, 7.5, 5.0]] as const) {
+  const cross = (() => { const cv = document.createElement("canvas"); cv.width = cv.height = 128; const g = cv.getContext("2d")!;
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 20); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    for (const [w, h] of [[128, 3], [3, 128]]) { const lg = w > h ? g.createLinearGradient(0, 0, 128, 0) : g.createLinearGradient(0, 0, 0, 128); lg.addColorStop(0, "rgba(255,255,255,0)"); lg.addColorStop(0.5, "rgba(255,255,255,0.9)"); lg.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = lg; g.fillRect(64 - w / 2, 64 - h / 2, w, h); }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  for (const [n, size, bright] of [[24000, 2.6, 1.6], [3600, 4.4, 2.8], [320, 7.5, 5.0], [45, 22, 3.2]] as const) {
     const pos: number[] = [], col: number[] = [];
     for (let i = 0; i < n; i++) {
       const az = r() * Math.PI * 2, el = Math.asin(0.02 + 0.98 * r() ** 0.9);
@@ -260,7 +267,7 @@ function makeSky(center: THREE.Vector3, shipDir: THREE.Vector3, t: number, moonO
       col.push(b * (0.85 + 0.15 * warm), b * 0.92, b * (1.05 - 0.15 * warm));
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size, sizeAttenuation: false, vertexColors: true, map: tex, transparent: true, depthWrite: false, fog: false }));
+    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size, sizeAttenuation: false, vertexColors: true, map: size > 20 ? cross : tex, transparent: true, depthWrite: false, fog: false, blending: size > 20 ? THREE.AdditiveBlending : THREE.NormalBlending }));
     pts.layers.set(NOINK); pts.frustumCulled = false; g.add(pts);
   }
   return g;
@@ -315,6 +322,7 @@ function headTex(seed: number) {
   g.fillStyle = "#e6c7ae"; g.beginPath(); g.ellipse(32, 36, 15, 17, 0, 0, Math.PI * 2); g.fill();
   g.fillStyle = hair; g.beginPath(); g.ellipse(32, 28, 17, 12, 0, Math.PI, Math.PI * 2); g.fill();
   g.strokeStyle = "rgba(20,10,30,0.7)"; g.lineWidth = 3; g.beginPath(); g.ellipse(32, 36, 15, 17, 0, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = "#f6f2e6"; g.beginPath(); g.ellipse(32, 56, 22, 8, 0, 0, Math.PI * 2); g.fill(); g.stroke(); // white cork lifejacket
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
@@ -352,6 +360,7 @@ export function hook3d(cv: HTMLCanvasElement, q: URLSearchParams) {
   cam.position.copy(CP); cam.lookAt(LK);
   cam.rotateZ(-0.06 * (1 - sE) - 0.004 + 0.005 * Math.sin(t * 2.1)); // banked into the left-hand turn, levelling out on arrival
   cam.far = 20000; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  setAreaGlow(cam, new THREE.Vector3(62, 14, 0), [0.6, 0.32, 0.12], 140); // the lit ship warms the ice and wreckage around it
   applyPreset(NIGHT2, scene, sun); sun.castShadow = false;
   scene.fog = new THREE.Fog(untone("#1f3388"), 600, 5200);
   sun.position.set(450, 650, 700); sun.target.position.set(80, 0, 0);
@@ -371,9 +380,9 @@ export function hook3d(cv: HTMLCanvasElement, q: URLSearchParams) {
   // people crowding the stern (poop deck) and the aft boat deck, as tiny cards standing on the tilted decks
   const folk = [0, 1, 2, 3].map(tinyFolkTex);
   let s = 5; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  for (let i = 0; i < 160; i++) {
-    const poop = i < 90, x = poop ? -132 + r() * 30 : -96 + r() * 50, y = poop ? HULL_H + 1.0 : DECK_BOAT, z = (r() - 0.5) * (poop ? 17 : 20);
-    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: folk[i % 4], alphaTest: 0.5, color: new THREE.Color(0.7, 0.75, 1.0) }));
+  for (let i = 0; i < 260; i++) {
+    const poop = i < 150, x = poop ? -132 + r() * 30 : -96 + r() * 50, y = poop ? HULL_H + 1.0 : DECK_BOAT, z = (r() - 0.5) * (poop ? 17 : 20);
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: folk[i % 4], alphaTest: 0.5, color: new THREE.Color(0.2, 0.18, 0.26) })); // silhouettes
     m.center.set(0.5, 0); m.scale.set(0.75, 1.5, 1); m.position.set(x, y, z); m.layers.set(NOINK); inner.add(m);
   }
   // lamps that have already gone under no longer light anything
@@ -402,6 +411,26 @@ export function hook3d(cv: HTMLCanvasElement, q: URLSearchParams) {
     if (r() < 0.6) { const g2 = new THREE.Mesh(wlGeo, wlMat); g2.scale.set(2 + r() * 3, 1, 1 + r()); g2.position.set(P.x + (r() - 0.5) * 4, 0.2, P.z + side * (2 + r() * 4) * -1); g2.layers.set(NOINK); scene.add(g2); }
   }
 
+  // lights still burning under water: green-cyan pools on the surface over the drowned portholes and windows
+  {
+    const ug = radialTex([[0, "rgba(255,255,255,1)"], [0.4, "rgba(255,255,255,0.45)"], [1, "rgba(255,255,255,0)"]]);
+    const ugGeo = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
+    for (const side of [1, -1]) for (let x = -HALF + 4; x <= HALF; x += 3) for (const y of [12.6, 15.2, 18, HULL_H + 1.6, HULL_H + 4.6]) {
+      const W = wy(x, y, side * (y <= HULL_H ? halfWidth(x) : 12.4)); if (W.y > -0.4 || W.y < -24) continue;
+      const d = -W.y, k = Math.exp(-d / 6.5);
+      const m = new THREE.Mesh(ugGeo, new THREE.MeshBasicMaterial({ map: ug, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: true, color: new THREE.Color(0.2, 0.75, 0.62).multiplyScalar(0.38 * k) }));
+      m.scale.set(2.6 + d * 0.5, 1, 2.2 + d * 0.5); m.position.set(W.x + (r() - 0.5), 0.24, W.z); m.layers.set(NOINK); scene.add(m);
+    }
+  }
+  // warm haze in the air round the lit ship: it reads as a beacon from far away
+  {
+    const hz = radialTex([[0, "rgba(255,190,120,1)"], [0.35, "rgba(255,150,80,0.35)"], [1, "rgba(255,120,60,0)"]]);
+    for (const [y, sz, k] of [[16, 150, 0.22], [10, 360, 0.08], [6, 700, 0.03]] as const) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: hz, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, color: new THREE.Color(k, k * 0.62, k * 0.36) }));
+      sp.scale.set(sz, sz * 0.55, 1); sp.position.set(70, y, 0); sp.layers.set(NOINK); scene.add(sp);
+    }
+  }
+
   // water jets removed at the director's request (makeStreams / makeSpray kept above, unused, with q "jets=1" to bring them back)
   if (q.get("jets") === "1") {
     const streams = makeStreams(emitters.filter((e) => e.kind === 1), t, 31); scene.add(streams.grp);
@@ -412,6 +441,8 @@ export function hook3d(cv: HTMLCanvasElement, q: URLSearchParams) {
   const ir = rng(4242); const bergFoam = radialTex([[0, "rgba(255,255,255,0.35)"], [0.7, "rgba(235,245,255,0.18)"], [1, "rgba(235,245,255,0)"]]);
   const foamMat = new THREE.MeshBasicMaterial({ map: bergFoam, transparent: true, depthWrite: false, color: new THREE.Color(0.6, 0.7, 0.9), fog: true });
   const foamGeo = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2);
+  const aquaTex = radialTex([[0, "rgba(255,255,255,0.9)"], [0.6, "rgba(255,255,255,0.55)"], [1, "rgba(255,255,255,0)"]]);
+  const aquaMat = new THREE.MeshBasicMaterial({ map: aquaTex, transparent: true, depthWrite: false, fog: true, color: untone("#1b6f8a"), opacity: 0.55 });
   for (let tries = 0, n = 0; tries < 4000 && n < 380; tries++) {
     const x = -1700 + ir() * 3700, z = -1700 + ir() * 3600;
     const big = ir() < 0.12, R = big ? 70 + ir() * 60 : 6 + ir() ** 2 * 50;
@@ -421,10 +452,24 @@ export function hook3d(cv: HTMLCanvasElement, q: URLSearchParams) {
     if (Math.hypot(x - PASS_BOAT.x, z - PASS_BOAT.z) < 150 + R) continue;
     const Hh = R * (0.3 + 0.3 * ir());
     const b = berg(200 + n, R, Hh); b.position.set(x, -Hh * 0.08, z); b.rotation.y = ir() * 6.3; scene.add(b);
+    const aq = new THREE.Mesh(foamGeo, aquaMat); aq.scale.set(R * 1.3, 1, R * 1.3); aq.position.set(x, 0.1, z); aq.layers.set(NOINK); scene.add(aq);
     const f = new THREE.Mesh(foamGeo, foamMat); f.scale.set(R * 0.95, 1, R * 0.95); f.position.set(x, 0.2, z); f.layers.set(NOINK); if (!q.get("nofoam")) scene.add(f);
     n++;
   }
 
+  // far belt: big bergs out to the horizon, sunk in the haze, so the distance is layered all the way out
+  { const fr = rng(31337);
+    for (let i = 0; i < 70; i++) {
+      const a = fr() * Math.PI * 2, d = 2300 + fr() * 2600, R = 70 + fr() * 140, Hh = R * (0.3 + 0.35 * fr());
+      const b = berg(900 + i, R, Hh); b.position.set(SHIP_C.x + Math.cos(a) * d, -Hh * 0.08, SHIP_C.z + Math.sin(a) * d); b.rotation.y = fr() * 6.3; scene.add(b);
+    } }
+  // hero berg: frames the bottom-left of the opening frame and slides away under the drone (parallax, depth)
+  {
+    const C0 = dronePos(0, new THREE.Vector3()), dir = ORBIT_C.clone().sub(C0).setY(0).normalize(), left = new THREE.Vector3(dir.z, 0, -dir.x);
+    const H = C0.clone().setY(0).addScaledVector(dir, 520).addScaledVector(left, 70);
+    const b = berg(77, 110, 70); b.position.set(H.x, -5, H.z); b.rotation.y = 0.8; scene.add(b);
+    const aq = new THREE.Mesh(foamGeo, aquaMat); aq.scale.set(125, 1, 125); aq.position.set(H.x, 0.1, H.z); aq.layers.set(NOINK); scene.add(aq);
+  }
   // growlers (small chunks) and flat pans of pack ice, scattered thick over the whole sea
   {
     const gr = rng(9001), dummy = new THREE.Object3D();
@@ -440,7 +485,9 @@ export function hook3d(cv: HTMLCanvasElement, q: URLSearchParams) {
     });
     const panN = [0, 0, 0, 0];
     const pans = { setMatrixAt: (i: number, m: THREE.Matrix4) => { const v = i % 4; panMeshes[v].setMatrixAt(panN[v]++, m); } };
-    let nc = 0, np = 0;
+    let nc = 0, np = 0, na = 0;
+    const aqua = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2), aquaMat, 3600); aqua.layers.set(NOINK);
+    const skirt = (x: number, z: number, sx: number, sz2: number, yaw: number) => { dummy.position.set(x, 0.1, z); dummy.rotation.set(0, yaw, 0); dummy.scale.set(sx, 1, sz2); dummy.updateMatrix(); aqua.setMatrixAt(na++, dummy.matrix); };
     for (let k = 0; k < 9000 && (nc < 2600 || np < 900); k++) {
       const near = gr() < 0.55, ang = gr() * Math.PI * 2, rad = near ? 60 + gr() ** 0.8 * 700 : 300 + gr() * 1900;
       const x = SHIP_C.x + Math.cos(ang) * rad * 1.3, z = SHIP_C.z + Math.sin(ang) * rad;
@@ -448,19 +495,34 @@ export function hook3d(cv: HTMLCanvasElement, q: URLSearchParams) {
       if (Math.hypot(x - PASS_BOAT.x, z - PASS_BOAT.z) < 14) continue;
       if (gr() < 0.74 && nc < 2600) {
         const sz = 1.2 + gr() ** 2.2 * 7; dummy.position.set(x, -0.25 * sz, z); dummy.rotation.set((gr() - 0.5) * 0.3, gr() * 6.3, (gr() - 0.5) * 0.3); dummy.scale.set(sz * (0.8 + gr() * 0.6), sz * (0.5 + gr() * 0.5), sz * (0.8 + gr() * 0.6));
-        dummy.updateMatrix(); chunks.setMatrixAt(nc++, dummy.matrix);
+        dummy.updateMatrix(); chunks.setMatrixAt(nc++, dummy.matrix); skirt(x, z, dummy.scale.x * 1.45, dummy.scale.z * 1.45, dummy.rotation.y);
       } else if (np < 900) {
         const sz = 2.5 + gr() ** 2.2 * 13; dummy.position.set(x, 0, z); dummy.rotation.set(0, gr() * 6.3, 0); dummy.scale.set(sz * (0.7 + gr() * 0.6), 1, sz * (0.6 + gr() * 0.5));
-        dummy.updateMatrix(); pans.setMatrixAt(np++, dummy.matrix);
+        dummy.updateMatrix(); pans.setMatrixAt(np++, dummy.matrix); skirt(x, z, dummy.scale.x * 1.3, dummy.scale.z * 1.3, dummy.rotation.y);
       }
     }
+    aqua.count = na; scene.add(aqua);
     chunks.count = nc; panMeshes.forEach((m, v) => { m.count = panN[v]; scene.add(m); }); scene.add(chunks);
   }
 
   // ---- lifeboats further out (empty), debris and swimmers round the wreck ----
+  const lhT = radialTex([[0, "rgba(255,200,120,1)"], [0.2, "rgba(255,170,80,0.5)"], [1, "rgba(255,140,60,0)"]]);
+  const lantern = (boat: THREE.Object3D, haloSize: number, light: boolean) => {
+    boat.updateMatrixWorld(true);
+    const lp = new THREE.Vector3(2.85, 2.4, 0.35); boat.localToWorld(lp);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 2.5, 1.3), fog: false })); lamp.position.copy(lp); scene.add(lamp);
+    const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: lhT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); h.scale.set(haloSize, haloSize, 1); h.position.copy(lp); h.layers.set(NOINK); scene.add(h);
+    if (light) { const pl = new THREE.PointLight(new THREE.Color(1.0, 0.6, 0.28), 60, 40, 2); pl.position.copy(lp); scene.add(pl); }
+  };
   for (const [bx, bz, yaw] of BOATS) {
-    const b = lifeboat(); b.position.set(bx, -0.32 + 0.06 * Math.sin(t * 1.4 + bx), bz); b.rotation.y = yaw + 0.02 * Math.sin(t * 0.7 + bz); b.rotation.z = 0.03 * Math.sin(bx) + 0.035 * Math.sin(t * 1.6 + bx); scene.add(b);
+    const b = lifeboat(); b.position.set(bx, -0.32 + 0.06 * Math.sin(t * 1.4 + bx), bz); b.rotation.y = yaw + 0.02 * Math.sin(t * 0.7 + bz); b.rotation.z = 0.03 * Math.sin(bx) + 0.035 * Math.sin(t * 1.6 + bx); scene.add(b); lantern(b, 7, false);
   }
+  // lifeboats rowing away along the line from the opening frame to the ship: warm dots that lead the eye in
+  { const C0 = dronePos(0, new THREE.Vector3()).setY(0), toShip = ORBIT_C.clone().sub(C0), side = new THREE.Vector3(toShip.z, 0, -toShip.x).normalize();
+    for (const [k, off, yaw] of [[0.42, -55, 0.4], [0.6, 70, 2.2], [0.78, -35, 1.3]] as const) {
+      const P = C0.clone().addScaledVector(toShip, k).addScaledVector(side, off);
+      const b = lifeboat(); b.position.set(P.x, -0.32 + 0.06 * Math.sin(t * 1.4 + k * 9), P.z); b.rotation.y = yaw; b.rotation.z = 0.035 * Math.sin(t * 1.6 + k * 7); scene.add(b); lantern(b, 9, true);
+    } }
   for (let i = 0; i < 180; i++) { // deck debris, planks and deckchairs on the water
     const x = -200 + r() * 480, z = (r() < 0.5 ? -1 : 1) * (30 + r() * 220);
     const p = new THREE.Mesh(new THREE.BoxGeometry(2.4 + r() * 2, 0.12, 0.5 + r() * 0.4), mat("#8c6a4c"));
@@ -496,13 +558,13 @@ export function hook3d(cv: HTMLCanvasElement, q: URLSearchParams) {
   // lantern
   const lp = new THREE.Vector3(2.85, 2.4, 0.35); boat.localToWorld(lp);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 6), mat("#3a2a2a")); const pp = new THREE.Vector3(2.85, 1.3, 0.35); boat.localToWorld(pp); pole.position.copy(pp); scene.add(pole);
-  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.32, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.0, 2.4, 1.3), fog: false })); lamp.position.copy(lp); scene.add(lamp);
+  lantern(boat, 6, true);
   // oars resting in the water
   for (const [x, sgn] of [[-1.8, 1], [1.2, 1], [-1.2, -1]] as const) { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 4.5, 6), mat("#c9a46a")); const w = new THREE.Vector3(x, 0.7, sgn * 2.0); boat.localToWorld(w); o.position.copy(w); o.rotation.set(sgn * 0.1, 0.35, Math.PI / 2); o.position.y = 0.25; scene.add(o); }
 
   // ---- post: ink (long range), lens blur focused on the ship, bloom, grade ----
   const focus = Number(q.get("focus") ?? CP.distanceTo(SHIP_C));
-  const { composer, render } = compose(renderer, scene, cam, GRADE_N2, focus, Number(q.get("blur") ?? 0.32), { fadeNear: 900, fadeFar: 3000, distFar: 700, widthFar: 1.9, widthNear: 3.0 });
+  const { composer, render } = compose(renderer, scene, cam, GRADE_N2, focus, Number(q.get("blur") ?? 1.0), { fadeNear: 600, fadeFar: 2600, distFar: 1000, widthFar: 1.3, widthNear: 3.0, farOpacity: 0.7 }, FINISH_NIGHT, t);
   void composer;
   render();
 }

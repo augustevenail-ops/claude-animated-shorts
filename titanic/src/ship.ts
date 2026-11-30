@@ -142,6 +142,7 @@ function wire(a: THREE.Vector3, b: THREE.Vector3, r: number, m: THREE.Material) 
   const d = b.clone().sub(a), len = d.length();
   const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 5), m);
   c.position.copy(a).addScaledVector(d, 0.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  c.layers.set(3); // no ink outline: wires stay hair-thin
   return c;
 }
 
@@ -204,10 +205,14 @@ export function buildTitanic(opts: { lights?: number } = {}) {
   ship.add(box(3, 2.4, 29, mat(WHITE), 70, DECK_BOAT - 0.8, 0));
   // four funnels, raked aft, elliptical, buff with black tops; 4th (dummy) aft
   const fxs = [42, 15, -12, -39];
+  // funnel paint: lit cream at the foot fading to a dusky cream under the black top (the deck lamps light them from below)
+  const fT = (() => { const cv = document.createElement("canvas"); cv.width = 8; cv.height = 256; const g = cv.getContext("2d")!, gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, "#5e5a62"); gr.addColorStop(0.35, "#a39b8c"); gr.addColorStop(0.75, "#e9dcc0"); gr.addColorStop(1, "#fff1d6"); g.fillStyle = gr; g.fillRect(0, 0, 8, 256);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   for (const fx of fxs) {
     const g = new THREE.CylinderGeometry(3.06, 3.3, 14.8, 28, 1, false); g.scale(1.25, 1, 1);
     const f = new THREE.Group();
-    const body = new THREE.Mesh(g, mat(BUFF)); body.position.y = 7.4; body.castShadow = true; body.receiveShadow = true;
+    const body = new THREE.Mesh(g, mat("#ffffff", { map: fT })); body.position.y = 7.4; body.castShadow = true; body.receiveShadow = true;
     const topG = new THREE.CylinderGeometry(3.0, 3.06, 4.2, 28, 1, true); topG.scale(1.25, 1, 1);
     const top = new THREE.Mesh(topG, mat("#1a1922", { side: THREE.DoubleSide })); top.position.y = 19 - 2.1 + 0.01;
     // flat dark mouth set just below the rim, plus the two steam pipes on the aft side
@@ -269,13 +274,13 @@ export function buildTitanic(opts: { lights?: number } = {}) {
   }
   // rigging: fore and back stays, shrouds, and the Marconi aerial between the mast heads
   const mastTop = (mx: number, h: number) => new THREE.Vector3(mx - Math.sin(THREE.MathUtils.degToRad(5)) * h, HULL_H + h * Math.cos(THREE.MathUtils.degToRad(5)), 0);
-  const fT = mastTop(95, 50), mT = mastTop(-88, 46), rigM = mat("#33303a");
-  ship.add(wire(fT, new THREE.Vector3(HALF - 1, HULL_H + 1.2, 0), 0.09, rigM));
-  ship.add(wire(mT, new THREE.Vector3(-HALF + 2, HULL_H + 1.5, 0), 0.09, rigM));
+  const fTop = mastTop(95, 50), mT = mastTop(-88, 46), rigM = mat("#33303a");
+  ship.add(wire(fTop, new THREE.Vector3(HALF - 1, HULL_H + 1.2, 0), 0.06, rigM));
+  ship.add(wire(mT, new THREE.Vector3(-HALF + 2, HULL_H + 1.5, 0), 0.06, rigM));
   for (const z of [-1, 1]) {
-    for (const dx of [-4, 0, 4]) ship.add(wire(fT, new THREE.Vector3(95 + dx, HULL_H + 1.0, z * 10.5), 0.06, rigM));
-    for (const dx of [-4, 0, 4]) ship.add(wire(mT, new THREE.Vector3(-88 + dx, HULL_H + 1.0, z * 10.5), 0.06, rigM));
-    ship.add(wire(fT.clone().add(new THREE.Vector3(0, -1.5, z * 0.6)), mT.clone().add(new THREE.Vector3(0, -1.5, z * 0.6)), 0.05, rigM)); // aerial wires
+    for (const dx of [-4, 0, 4]) ship.add(wire(fTop, new THREE.Vector3(95 + dx, HULL_H + 1.0, z * 10.5), 0.04, rigM));
+    for (const dx of [-4, 0, 4]) ship.add(wire(mT, new THREE.Vector3(-88 + dx, HULL_H + 1.0, z * 10.5), 0.04, rigM));
+    ship.add(wire(fTop.clone().add(new THREE.Vector3(0, -1.5, z * 0.6)), mT.clone().add(new THREE.Vector3(0, -1.5, z * 0.6)), 0.025, rigM)); // aerial wires
   }
   // name on the stern counter
   {

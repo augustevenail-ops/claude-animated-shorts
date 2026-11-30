@@ -5,6 +5,7 @@ import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect,
 import { InkPass, NOINK, noInkFallback } from "./ink";
 import { LensBlur } from "./lensblur";
 import { GradeEffect, GradeParams } from "./grade";
+import { FinishEffect, FinishParams, FINISH_NIGHT } from "./finish";
 import { TONE, CHAR, twoTone, untone } from "./shade";
 import { cardShade, blobMaterial, CARD_K } from "./cardshade";
 import { Pen, fxContact } from "./toon";
@@ -15,6 +16,7 @@ export type Preset = {
   lit: C3; shade: C3; lift: C3; lambert: number; sideK: number; term: number; sat: number; bounce: C3;
   charTint: C3; charShade: number; charGrad: number; bodyGrad: number; sideTint: C3;
   sunCol: string; sunI: number; fog: string; fogNear: number; fogFar: number;
+  rim?: C3; // cool silhouette light added to every world material (0 = off)
 };
 export const NIGHT: Preset = {
   // moonless, starry night: cool blue key (starlight / sky glow), deep violet-blue shade, never black
@@ -39,6 +41,7 @@ export const GRADE_GOLD: GradeParams = {
 
 export function applyPreset(P: Preset, scene: THREE.Scene, sun: THREE.DirectionalLight) {
   TONE.uLitCol.value.set(...P.lit); TONE.uShadeCol.value.set(...P.shade); TONE.uShadeLift.value.set(...P.lift);
+  TONE.uRimCol.value.set(...(P.rim ?? [0, 0, 0]));
   TONE.uLambert.value = P.lambert; TONE.uSideK.value = P.sideK; TONE.uTerm.value = P.term; TONE.uBounce.value.set(...P.bounce); TONE.uSat.value = P.sat;
   CHAR.uCharTint.value.set(...P.charTint); CHAR.uCharShade.value = P.charShade; CHAR.uGrad.value = P.charGrad;
   CHAR.uBodyGrad.value = P.bodyGrad; CHAR.uSideTint.value.set(...P.sideTint);
@@ -65,7 +68,7 @@ export function setup(cv: HTMLCanvasElement, fov: number) {
   return { renderer, scene, cam, sun };
 }
 
-export function compose(renderer: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera, grade: GradeParams, focus: number, cInf: number, ink = {}) {
+export function compose(renderer: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera, grade: GradeParams, focus: number, cInf: number, ink = {}, finish: FinishParams = FINISH_NIGHT, time = 0) {
   const composer = new EffectComposer(renderer, { multisampling: 4, frameBufferType: THREE.HalfFloatType });
   composer.addPass(new RenderPass(scene, cam));
   const inkPass = new InkPass(scene, cam, ink);
@@ -74,9 +77,12 @@ export function compose(renderer: THREE.WebGLRenderer, scene: THREE.Scene, cam: 
   lens.focus = focus; lens.cInf = cInf;
   composer.addPass(new EffectPass(cam, lens.pre));
   composer.addPass(new EffectPass(cam, lens.main));
-  const bloom = new BloomEffect({ blendFunction: BlendFunction.ADD, intensity: 0.6, luminanceThreshold: 1.0, luminanceSmoothing: 0.2, mipmapBlur: true, levels: 6, radius: 0.6 });
+  // bloom: a tight core plus a wide soft halation so practical lights read as glowing in the night air
+  const bloom = new BloomEffect({ blendFunction: BlendFunction.ADD, intensity: 0.85, luminanceThreshold: 0.9, luminanceSmoothing: 0.25, mipmapBlur: true, levels: 8, radius: 0.72 });
   const g = new GradeEffect(grade, 1);
   composer.addPass(new EffectPass(cam, bloom, new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }), g));
+  const fin = new FinishEffect(finish); fin.time = time;
+  composer.addPass(new EffectPass(cam, fin));
   composer.setSize(W, H, false);
   return { composer, inkPass, render: () => { noInkFallback(scene); composer.render(); } };
 }
