@@ -1,0 +1,51 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#070b1c}svg{display:block}</style></head><body>
+<svg id="s" width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+<script src="kit.js"></script>
+<script>
+const sheet = new URLSearchParams(location.search).get('sheet') || 'turn';
+const BG = `<defs>${defs()}<radialGradient id="bg" cx="0.5" cy="0.18" r="0.95"><stop offset="0" stop-color="#2a3a78"/><stop offset="0.45" stop-color="#121c48"/><stop offset="1" stop-color="#050816"/></radialGradient>
+<radialGradient id="lamp" cx="0.5" cy="0" r="0.6"><stop offset="0" stop-color="#ffd9a0" stop-opacity="0.22"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient></defs>
+<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1100" fill="url(#lamp)"/>`;
+const label = (x, y, t) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Inter" font-weight="800" font-size="22" fill="#a9b7de" letter-spacing="1.5">${t}</text>`;
+const floor = (y) => `<rect x="40" y="${y}" width="1000" height="2" fill="#8ea2ff" opacity="0.12"/>`;
+const MAN = { torso: '#6b4b34', style: 'jacket', inner: '#3a3330', shirt: '#d9d3c4', sleeve: '#6b4b34', legs: '#34363f', shoes: '#2a2522', hair: 'cap', hairCol: '#3b2a20', hatCol: '#5d5a52', moustache: 'walrus', neck: '#7a3d30' };
+const bars = (x0, x1, y0, y1) => { let s = ''; for (let x = x0; x <= x1; x += 44) s += `<rect x="${x - 7}" y="${y0}" width="14" height="${y1 - y0}" fill="#2b3040" stroke="${INK}" stroke-width="5"/>`; for (const y of [y0 + 40, y1 - 60]) s += `<rect x="${x0 - 14}" y="${y - 9}" width="${x1 - x0 + 28}" height="18" fill="#343a4e" stroke="${INK}" stroke-width="5"/>`; return s; };
+let out = BG;
+if (sheet === 'turn') {
+  const views = [['front', 'FACE'], ['q', 'TROIS-QUARTS'], ['p', 'PROFIL'], ['back', 'DOS']];
+  views.forEach(([v, t], i) => { const x = 135 + i * 270; out += at(figure({ ...MAN, view: v }), x, 830, 0.6) + label(x, 885, t); });
+  out += floor(832);
+  // poses
+  const y = 1700, s = 0.5;
+  out += at(figure({ ...MAN, pose: 'gate', expr: 'crie' }) + bars(-200, 200, -930, 0) + handAt(-64, -660) + handAt(64, -700), 135, y, s) + label(135, y + 55, 'À LA GRILLE');
+  out += at(figure({ ...MAN, pose: 'help', expr: 'peur' }), 405, y, s) + label(405, y + 55, 'APPELLE À L’AIDE');
+  out += at(figure({ ...MAN, pose: 'point', expr: 'determine' }), 640, y, s) + label(675, y + 55, 'MONTRE');
+  out += at(figure({ ...MAN, view: 'p', pose: 'run', expr: 'peur' }), 945, y, s) + label(945, y + 55, 'COURT');
+  out += floor(y + 2);
+}
+if (sheet === 'expr') {
+  const ex = [['neutre', 'NEUTRE'], ['inquiet', 'INQUIET'], ['peur', 'PEUR'], ['crie', 'CRIE'], ['triste', 'TRISTE'], ['determine', 'DÉTERMINÉ']];
+  ex.forEach(([e, t], i) => {
+    const cx = 270 + (i % 2) * 540, cy = 300 + Math.floor(i / 2) * 560;
+    out += `<clipPath id="cell${i}"><rect x="${cx - 260}" y="${cy - 230}" width="520" height="470" rx="28"/></clipPath>`;
+    out += `<rect x="${cx - 260}" y="${cy - 230}" width="520" height="470" rx="28" fill="#0b1233" opacity="0.55"/>`;
+    out += `<g clip-path="url(#cell${i})">${at(figure({ ...MAN, expr: e }), cx, cy + 766 * 1.0 - 40, 1.0)}</g>` + label(cx, cy + 285, t);
+  });
+}
+if (sheet === 'cast') {
+  const C = [
+    [{ ...MAN, expr: 'inquiet' }, 'TROISIÈME CLASSE'],
+    [{ torso: '#cfc6b2', style: 'blouse', sleeve: '#cfc6b2', legs: '#23305a', skirt: '#23305a', shawl: '#2f4a3e', hair: 'bun', hairCol: '#6b3a26', shoes: '#2a2522', expr: 'peur' }, 'TROISIÈME CLASSE'],
+    [{ torso: '#4f6273', style: 'kid', sleeve: '#4f6273', legs: '#383a44', legsLower: '#cfcbc0', hair: 'kidcap', hairCol: '#7a5232', hatCol: '#4a4a52', kid: true, shoes: '#2a2522', expr: 'triste' }, 'ENFANT'],
+    [{ torso: '#3a3a3e', style: 'singlet', skinArms: true, braces: '#5a4632', legs: '#3b2f26', shoes: '#1e1a18', hair: 'crop', hairCol: '#1c1a1a', soot: true, expr: 'determine', thickBrows: true }, 'CHAUFFEUR'],
+    [{ torso: '#18171d', style: 'tail', sleeve: '#18171d', legs: '#18171d', shoes: '#0e0d12', hair: 'top', hatCol: '#16151b', hairCol: '#5b5f68', moustache: 'waxed', beard: 'goatee', beardCol: '#5b5f68', expr: 'neutre' }, 'PREMIÈRE CLASSE'],
+    [{ torso: '#e6dccb', style: 'gown', sleeve: '#e6dccb', sleeveLower: '#f4f4f6', skirt: '#ddd1bc', sash: '#c9a25a', pearls: true, hair: 'updo', hairCol: '#3a2a22', feather: true, legs: '#ddd1bc', shoes: '#c9a25a', expr: 'inquiet' }, 'PREMIÈRE CLASSE'],
+    [{ torso: '#1d2747', style: 'double', sleeve: '#1d2747', cuffs: true, legs: '#1a2240', shoes: '#0e0d12', hair: 'officer', hatCol: '#1a2240', hairCol: '#c9ccd3', beard: 'full', beardCol: '#a9adb6', expr: 'determine' }, 'OFFICIER'],
+    [{ torso: '#4c4033', style: 'jacket', inner: '#4c4033', shirt: '#cfc8b8', sleeve: '#cfc8b8', legs: '#3a3530', shoes: '#2a2522', hair: 'bald', hairCol: '#b4b8c1', moustache: 'big', beardCol: '#b4b8c1', thickBrows: true, browCol: '#8f939c', expr: 'triste' }, 'VIEIL HOMME'],
+  ];
+  C.forEach(([o, t], i) => { const x = 135 + (i % 4) * 270, y = 860 + Math.floor(i / 4) * 860; out += at(figure(o), x, y, 0.55) + label(x, y + 52, t); });
+  out += floor(862) + floor(1722);
+}
+document.getElementById('s').innerHTML = out;
+document.fonts.load('800 22px Inter').then(() => { document.body.dataset.done = '1'; });
+</script></body></html>
