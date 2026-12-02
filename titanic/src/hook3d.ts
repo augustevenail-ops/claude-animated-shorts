@@ -371,7 +371,7 @@ export function hook3d(cv: HTMLCanvasElement, q: URLSearchParams) {
   sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.5;
 
   const shipDir = SHIP_C.clone().sub(CP); shipDir.y = 0.05; shipDir.normalize();
-  scene.add(makeSky(CP, shipDir, t, q.get("moon") === "1")); // moonless by default, as on the night
+  const skyObj = makeSky(CP, shipDir, t, q.get("moon") === "1"); skyObj.userData.sky = true; scene.add(skyObj); // moonless by default, as on the night
   const sea = makeSea(cam); (sea.material as THREE.ShaderMaterial).uniforms.uTime.value = 3 + t; if (!q.get("nosea")) scene.add(sea);
 
   // ---- the ship: stern toward +X, bow down 17 deg, water at the boat deck just ahead of funnel 1 ----
@@ -565,6 +565,23 @@ export function hook3d(cv: HTMLCanvasElement, q: URLSearchParams) {
   // oars resting in the water
   for (const [x, sgn] of [[-1.8, 1], [1.2, 1], [-1.2, -1]] as const) { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 4.5, 6), mat("#c9a46a")); const w = new THREE.Vector3(x, 0.7, sgn * 2.0); boat.localToWorld(w); o.position.copy(w); o.rotation.set(sgn * 0.1, 0.35, Math.PI / 2); o.position.y = 0.25; scene.add(o); }
 
+  // ---- hologram still: the same ship as a cyan wire model on a dark sky, upper decks in gold ----
+  if (q.get("still") === "holo") {
+    for (const c of [...scene.children]) if (c !== outer && !(c as THREE.Light).isLight) scene.remove(c);
+    scene.fog = null; scene.background = new THREE.Color("#02050d");
+    outer.rotation.set(0, 0, 0); outer.updateMatrixWorld(true); // level the ship for a readable plan
+    const lineM = (c: [number, number, number], op: number) => new THREE.LineBasicMaterial({ color: new THREE.Color(...c), transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false });
+    const rm: THREE.Object3D[] = [];
+    outer.traverse((o) => {
+      if ((o as THREE.Sprite).isSprite || (o as THREE.Light).isLight) { rm.push(o); return; }
+      const m = o as THREE.Mesh; if (!m.isMesh) return;
+      const bb = new THREE.Box3().setFromObject(m); const cy = (bb.min.y + bb.max.y) / 2;
+      const gold = cy > HULL_H + 1;
+      m.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.015, 0.04, 0.1), transparent: true, opacity: 0.8, depthWrite: true, side: THREE.DoubleSide });
+      m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 30), lineM(gold ? [1.3, 0.85, 0.35] : [0.45, 0.9, 1.3], gold ? 0.9 : 0.55)));
+    });
+    rm.forEach((o) => o.parent?.remove(o));
+  }
   // ---- post: ink (long range), lens blur focused on the ship, bloom, grade ----
   const focus = Number(q.get("focus") ?? CP.distanceTo(SHIP_C));
   const { composer, render } = compose(renderer, scene, cam, GRADE_N2, focus, Number(q.get("blur") ?? 1.0), { fadeNear: 600, fadeFar: 2600, distFar: 1000, widthFar: 1.3, widthNear: 3.0, farOpacity: 0.7 }, FINISH_NIGHT, t);

@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { setup, compose, applyPreset, Preset, mat, glow } from "./common";
 import { FINISH_NIGHT } from "./finish";
 import { GradeParams } from "./grade";
+import { WINDOW_JPG } from "./window_img";
 
 const NIGHT2: Preset = {
   lit: [0.32, 0.41, 0.74], shade: [0.055, 0.07, 0.22], lift: [0.015, 0.025, 0.09], lambert: 0.45, sideK: 0.85, term: 0.3, sat: 1.1, bounce: [0, 0, 0],
@@ -20,19 +21,26 @@ function lamp(scene: THREE.Scene, x: number, y: number, z: number, r: number, li
 }
 
 /** 1. Luxury saloon: warm chandeliers, gold pillars, dark wood, night windows */
-export function stillLux(cv: HTMLCanvasElement) {
+export function stillLux(cv: HTMLCanvasElement): Promise<void> {
+  return new Promise((resolve) => {
+    new THREE.TextureLoader().load(WINDOW_JPG, (tex) => { luxScene(cv, tex); resolve(); });
+  });
+}
+function luxScene(cv: HTMLCanvasElement, winTex: THREE.Texture) {
   const { renderer, scene, cam, sun } = setup(cv, 58);
+  winTex.colorSpace = THREE.SRGBColorSpace;
   applyPreset(NIGHT2, scene, sun); sun.castShadow = false; sun.intensity = 0.15;
   scene.background = new THREE.Color("#140c12");
-  const carpet = mat("#2c1420"), ceil = mat("#1e1620"), wood = mat("#5a3620"), gold = mat("#b8923f"), cloth = mat("#efe7d6"), dark = mat("#3a2016");
+  const carpet = mat("#2c1420"), ceil = mat("#1e1620"), wood = mat("#4a2e1e"), gold = mat("#7a5e2e"), cloth = mat("#efe7d6"), dark = mat("#3a2016");
   box(scene, 16, 0.1, 40, carpet, 0, 0, -16);
   box(scene, 16, 0.1, 40, ceil, 0, 4.4, -16);
   box(scene, 0.2, 4.4, 40, wood, -8, 2.2, -16);
   box(scene, 0.2, 4.4, 40, wood, 8, 2.2, -16);
   box(scene, 16, 4.4, 0.2, wood, 0, 2.2, -36);
   // night windows on the left wall
-  const win = glow(0.05, 0.09, 0.28);
-  for (let i = 0; i < 4; i++) box(scene, 0.05, 2.2, 2.6, win, -7.85, 2.4, -6 - i * 6);
+  // windows: the night outside, a rendered frame of the same sea and ice
+  const winM = new THREE.MeshBasicMaterial({ map: winTex, color: new THREE.Color(1.25, 1.2, 1.35), fog: false });
+  for (let i = 0; i < 4; i++) { const w = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), winM); w.rotation.y = Math.PI / 2; w.position.set(-7.9, 2.4, -6 - i * 6); scene.add(w); }
   for (const z of [-6, -14, -22, -30]) for (const x of [-6.5, 6.5]) {
     const c = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.4, 4.4, 12), gold); c.position.set(x, 2.2, z); scene.add(c);
   }
