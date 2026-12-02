@@ -357,6 +357,9 @@ export function hook3d(cv: HTMLCanvasElement, q: URLSearchParams) {
   const CP = dronePos(t, new THREE.Vector3());
   const sE = easeS(t), LK = new THREE.Vector3(10, -10, -20).lerp(new THREE.Vector3(70, 3, 0), sE);
   LK.x += 6 * Math.sin(t * 0.9 + 1.0); LK.y += 2 * Math.sin(t * 1.4); // the pilot's framing drifts a little
+  // still frames (look-dev): explicit camera position and target, same environment as the hook
+  if (q.get("cp")) { const v = q.get("cp")!.split(",").map(Number); CP.set(v[0], v[1], v[2]); }
+  if (q.get("lk")) { const v = q.get("lk")!.split(",").map(Number); LK.set(v[0], v[1], v[2]); }
   cam.position.copy(CP); cam.lookAt(LK);
   cam.rotateZ(-0.06 * (1 - sE) - 0.004 + 0.005 * Math.sin(t * 2.1)); // banked into the left-hand turn, levelling out on arrival
   cam.far = 20000; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
