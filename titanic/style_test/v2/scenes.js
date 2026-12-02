@@ -44,13 +44,17 @@ const SHOTS = {
   P01a: ['Drone : départ, très haut', () => img(TI + 'f0.png')],
   P01b: ['Drone : arrivée sur la poupe', () => img(TI + 'f5.png')],
   P02: ['Rembobinage', () => {
-    let s = img(TI + 'f5.png');
-    s += `<g style="mix-blend-mode:screen" opacity="0.55">${img(TI + 'f5.png', 'x="-18" filter="url(#onlyR)"')}${img(TI + 'f5.png', 'x="18" filter="url(#onlyB)"')}</g>`;
-    for (const [y, h, dx] of [[300, 90, 70], [760, 40, -110], [1180, 130, 60], [1520, 60, -80]]) s += `<clipPath id="band${y}"><rect x="0" y="${y}" width="1080" height="${h}"/></clipPath><g clip-path="url(#band${y})">${img(TI + 'f5.png', `x="${dx}"`)}</g><rect x="0" y="${y}" width="1080" height="3" fill="#ffffff" opacity="0.35"/>`;
-    for (let y = 0; y < 1920; y += 6) s += `<rect x="0" y="${y}" width="1080" height="2" fill="#000" opacity="0.18"/>`;
-    s += `<rect width="1080" height="1920" fill="#ffe0a8" opacity="0.12"/>`;
-    s += `<g transform="translate(540,960)" opacity="0.9"><path d="M-10,-70 L-120,0 L-10,70 Z M110,-70 L0,0 L110,70 Z" fill="#ffffff"/></g>`;
-    return s + grain(0.12);
+    // time running backwards: the drone frames stacked as a motion echo, RGB split, VHS tracking tears, no white wash
+    let s = `<rect width="1080" height="1920" fill="#02040c"/>`;
+    s += `<g opacity="0.35">${img(TI + 'f0.png', 'y="-60"')}</g><g opacity="0.45" style="mix-blend-mode:screen">${img(TI + 'f0.png', 'y="-20" filter="url(#onlyB)"')}</g>`;
+    s += `<g opacity="0.85">${img(TI + 'f5.png')}</g>`;
+    s += `<g style="mix-blend-mode:screen" opacity="0.7">${img(TI + 'f5.png', 'x="-26" filter="url(#onlyR)"')}${img(TI + 'f5.png', 'x="26" filter="url(#onlyB)"')}</g>`;
+    for (const [y, h, dx] of [[220, 70, 90], [610, 26, -140], [980, 120, 70], [1340, 18, -60], [1560, 54, -110]]) s += `<clipPath id="band${y}"><rect x="0" y="${y}" width="1080" height="${h}"/></clipPath><g clip-path="url(#band${y})" style="mix-blend-mode:screen">${img(TI + 'f5.png', `x="${dx}" filter="url(#onlyB)"`)}</g><rect x="0" y="${y + h - 3}" width="1080" height="3" fill="#9fd0ff" opacity="0.5"/>`;
+    for (let y = 0; y < 1920; y += 5) s += `<rect x="0" y="${y}" width="1080" height="2" fill="#000" opacity="0.22"/>`;
+    s += `<rect x="0" y="1700" width="1080" height="70" fill="#000" opacity="0.35"/><rect x="0" y="1712" width="1080" height="6" fill="#ffffff" opacity="0.25"/>`;
+    s += `<g transform="translate(540,960)"><circle r="150" fill="#000" opacity="0.25"/><path d="M-6,-64 L-110,0 L-6,64 Z M104,-64 L0,0 L104,64 Z" fill="#ffffff" opacity="0.92"/></g>`;
+    s += `<text x="80" y="150" fill="#ffffff" font-family="Inter" font-weight="800" font-size="44" opacity="0.85">◀◀  REW</text>`;
+    return s + grain(0.14) + vign();
   }],
   // ---------------- 2. departure ----------------
   P03: ['Départ de Southampton', () => {

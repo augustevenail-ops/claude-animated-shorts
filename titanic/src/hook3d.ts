@@ -12,12 +12,12 @@ import { NOINK } from "./ink";
 import { GradeParams } from "./grade";
 import { drawChar } from "./charlib.js";
 
-const NIGHT2: Preset = {
+export const NIGHT2: Preset = {
   lit: [0.32, 0.41, 0.74], shade: [0.055, 0.07, 0.22], lift: [0.015, 0.025, 0.09], lambert: 0.45, sideK: 0.85, term: 0.3, sat: 1.1, bounce: [0, 0, 0],
   charTint: [0.7, 0.78, 1.0], charShade: 0.8, charGrad: 0.1, bodyGrad: 0.25, sideTint: [0.8, 0.85, 1.0],
   sunCol: "#a8b8ff", sunI: 1.0, fog: "#4a5edc", fogNear: 250, fogFar: 2600, rim: [0.05, 0.08, 0.2],
 };
-const GRADE_N2: GradeParams = { ky: [0, 0.055, 0.17, 0.42, 0.7, 0.9, 1], sat: [1.05, 1.15, 1.05], tintS: [0.03, -0.004], tintM: [0.015, 0], tintH: [-0.01, 0.008], vig: [0.28, 0.38] };
+export const GRADE_N2: GradeParams = { ky: [0, 0.055, 0.17, 0.42, 0.7, 0.9, 1], sat: [1.05, 1.15, 1.05], tintS: [0.03, -0.004], tintM: [0.015, 0], tintH: [-0.01, 0.008], vig: [0.28, 0.38] };
 
 // ---------------- layout (world metres; ship centre at SHIP_C, long axis along X) ----------------
 const SHIP_C = new THREE.Vector3(48, 0, 0);
@@ -128,21 +128,21 @@ float seaH(vec2 p){
           + 0.07 * (vnoise(p * 0.37 - vec2(0.0, t * 0.08)) - 0.5);
   return h;
 }`;
-function makeSea(cam: THREE.PerspectiveCamera) {
+export function makeSea(cam: THREE.PerspectiveCamera) {
   const geo = new THREE.PlaneGeometry(60000, 60000, 1, 1);
   const shader = {
     name: "SeaShader",
     uniforms: {
       color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, uTime: { value: 0 },
       deep: { value: untone("#0d2280") }, mid: { value: untone("#18389c") }, light: { value: untone("#2c5ac4") }, crest: { value: untone("#cfe2ff") },
-      horizon: { value: untone("#21388e") }, camPos: { value: cam.position },
+      horizon: { value: untone("#21388e") }, camPos: { value: cam.position }, uSpark: { value: 1 }, uTrail: { value: 1 },
     },
     vertexShader: /* glsl */ `
       uniform mat4 textureMatrix; varying vec4 vUvR; varying vec3 vW;
       void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vUvR = textureMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
-      uniform sampler2D tDiffuse; uniform vec3 deep, mid, light, crest, horizon, camPos; varying vec4 vUvR; varying vec3 vW;
+      uniform sampler2D tDiffuse; uniform float uSpark, uTrail; uniform vec3 deep, mid, light, crest, horizon, camPos; varying vec4 vUvR; varying vec3 vW;
       ${WAVES}
       vec3 facetN(vec2 p, float s, float amp){
         vec2 q = p / s, c = floor(q), f = fract(q);
@@ -185,7 +185,7 @@ function makeSea(cam: THREE.PerspectiveCamera) {
           u2.x += sin(p.y * 0.9 + fi * 1.7 + uTime * 2.2) * 0.0012 * uv.w;
           trail += max(texture2DProj(tDiffuse, u2).rgb - vec3(0.5), 0.0) * (1.0 - abs(fi) / 9.0);
         }
-        col += trail * 0.3 * (0.55 + 0.9 * vnoise(p * 0.5 + uTime));
+        col += uTrail * trail * 0.3 * (0.55 + 0.9 * vnoise(p * 0.5 + uTime));
         float h = seaH(p);
         float foam = smoothstep(0.37, 0.45, h + 0.2 * (vnoise(p * 1.6) - 0.5)) * (1.0 - smoothstep(40.0, 240.0, dist));
         col = mix(col, crest, foam * 0.14);
@@ -193,7 +193,7 @@ function makeSea(cam: THREE.PerspectiveCamera) {
         float streak = smoothstep(0.86, 0.97, vnoise(vec2(p.x * 0.02, p.y * 0.5 + uTime * 0.2)));
         col = mix(col, crest, streak * 0.03 * smoothstep(60.0, 260.0, dist) * (1.0 - smoothstep(900.0, 2000.0, dist)));
         float sp = step(0.992, hsh(floor(p * 1.6))) * smoothstep(0.97, 0.995, tone) * (1.0 - smoothstep(30.0, 260.0, dist));
-        col += crest * sp * 1.4;
+        col += crest * sp * 1.4 * uSpark;
         col = mix(col, horizon, smoothstep(700.0, 5000.0, dist) * 0.85);
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -208,7 +208,7 @@ function makeSea(cam: THREE.PerspectiveCamera) {
 }
 
 // ---------------- sky: gradient, milky way, cirrus, warm horizon glow toward the ship, stars ----------------
-function makeSky(center: THREE.Vector3, shipDir: THREE.Vector3, t: number, moonOn: boolean) {
+export function makeSky(center: THREE.Vector3, shipDir: THREE.Vector3, t: number, moonOn: boolean) {
   const c = ["#22409c", "#1a338a", "#122672", "#0b1856", "#050c38"].map((h) => untone(h));
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
@@ -274,7 +274,7 @@ function makeSky(center: THREE.Vector3, shipDir: THREE.Vector3, t: number, moonO
 }
 
 // ---------------- icebergs: faceted, flat-topped, cliffs, with a foam ring at the waterline ----------------
-function berg(seed: number, R: number, Hh: number) {
+export function berg(seed: number, R: number, Hh: number) {
   let s = seed * 7919 + 3; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   const peaks = Array.from({ length: 4 }, () => [(r() - 0.5) * 1.1, (r() - 0.5) * 1.1, 0.5 + 0.6 * r(), 0.25 + 0.3 * r()]);
   const NR = 14, NA = 34, pos: number[] = [];
@@ -316,7 +316,7 @@ function tinyFolkTex(seed: number) {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 // swimmers' heads: dark hair, pale face, seen from above as tiny billboards
-function headTex(seed: number) {
+export function headTex(seed: number) {
   const cv = document.createElement("canvas"); cv.width = 64; cv.height = 64; const g = cv.getContext("2d")!;
   const hair = ["#2a1d2c", "#5a3420", "#3a2a24", "#6a4a2a"][seed % 4];
   g.fillStyle = "#e6c7ae"; g.beginPath(); g.ellipse(32, 36, 15, 17, 0, 0, Math.PI * 2); g.fill();
@@ -327,7 +327,7 @@ function headTex(seed: number) {
 }
 
 // ---------------- lifeboat ----------------
-function lifeboat() {
+export function lifeboat() {
   const grp = new THREE.Group(); const Lh = 4.6, B = 1.35, D = 1.05, NX = 24, NS = 10;
   const pos: number[] = [], uv: number[] = [], idx: number[] = [];
   for (let i = 0; i <= NX; i++) {

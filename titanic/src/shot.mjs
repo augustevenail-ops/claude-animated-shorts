@@ -1,0 +1,13 @@
+import { createRequire } from "module"; const { chromium } = createRequire("/")("playwright");
+const [,, query, out] = process.argv;
+const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--allow-file-access-from-files"] });
+const p = await b.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
+const logs = []; p.on("console", (m) => logs.push(m.type() + ": " + m.text())); p.on("pageerror", (e) => logs.push("pageerror: " + e.message));
+await p.goto("file://" + process.cwd() + "/index.html?" + query);
+await p.waitForFunction(() => window.done, null, { timeout: 600000 });
+const d = await p.evaluate(() => window.done);
+if (d !== "ok") console.log(d);
+const url = await p.evaluate(() => document.getElementById("c").toDataURL("image/png"));
+const fs = await import("fs"); fs.writeFileSync(out, Buffer.from(url.split(",")[1], "base64"));
+console.log(logs.filter((l) => !l.includes("GPU stall")).slice(0, 15).join("\n"));
+await b.close();
