@@ -201,6 +201,7 @@ const POSE = {
   bell: { L: [-58, -328], R: [70, -1000] },
   block: { L: [-58, -328], R: [250, -640] },
   hug: { L: [-24, -520], R: [36, -500] },
+  tray: { L: [-58, -328], R: [160, -640] },
 };
 function figure(o) {
   const v = Object.assign({ view: 'front', pose: 'stand', expr: 'neutre', skinArms: false, kid: false }, o);
@@ -256,6 +257,12 @@ function figure(o) {
     if (v.view !== 'q') g += tube(shL[0], shL[1], armL[0], armL[1], sl, 26, 7, slL ? 0.55 : null, slL) + cuff(v, shL, armL) + handAt(armL[0], armL[1]);
     g += tube(shR[0], shR[1], armR[0], armR[1], sl, 26, 7, slL ? 0.55 : null, slL) + cuff(v, shR, armR) + handAt(armR[0], armR[1]);
   }
+  // a steward's silver tray balanced on the raised hand: champagne coupes and a bottle
+  if (v.tray && v.view !== 'back') { const [hx, hy] = armR, ty = hy - 36;
+    const coupe = (x) => `<path d="M${x - 26},${ty - 70} Q${x},${ty - 40} ${x + 26},${ty - 70} Z" fill="#f4e6a8" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M${x},${ty - 52} L${x},${ty - 10} M${x - 16},${ty - 8} L${x + 16},${ty - 8}" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`;
+    g += `<path d="M${hx + 30},${ty - 10} L${hx + 30},${ty - 120} Q${hx + 30},${ty - 140} ${hx + 40},${ty - 150} L${hx + 40},${ty - 190} L${hx + 58},${ty - 190} L${hx + 58},${ty - 150} Q${hx + 68},${ty - 140} ${hx + 68},${ty - 120} L${hx + 68},${ty - 10} Z" fill="#2a4a2e" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><rect x="${hx + 36}" y="${ty - 196}" width="26" height="24" fill="#e8c860" stroke="${INK}" stroke-width="5"/><rect x="${hx + 34}" y="${ty - 96}" width="30" height="40" fill="#f2ead8" stroke="${INK}" stroke-width="4"/>`;
+    g += coupe(hx - 60) + coupe(hx - 6);
+    g += `<ellipse cx="${hx}" cy="${ty}" rx="120" ry="20" fill="#cfd3da" stroke="${INK}" stroke-width="7"/><ellipse cx="${hx - 10}" cy="${ty - 4}" rx="90" ry="10" fill="#eef0f4"/>` + handAt(hx, hy); }
   if (v.shawl && v.view !== 'back') g += `<path d="M${-tw - 6 + dx},${T + 20} Q${dx},${T - 26} ${tw + 6 + dx},${T + 20} L${tw * 0.7 + dx},${T + 150} L${dx + (v.view === 'q' ? 14 : 0)},${T + 220} L${-tw * 0.7 + dx},${T + 150} Z" fill="${v.shawl}" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>` + [0, 1, 2].map((i) => `<path d="M${-tw * 0.55 + dx + i * 14},${T + 60 + i * 30} L${tw * 0.55 + dx - i * 14},${T + 60 + i * 30}" stroke="${tone(v.shawl, 1.25)}" stroke-width="4" stroke-dasharray="6 8"/>`).join('');
   if (v.shawl && v.view === 'back') g += `<path d="M${-tw - 6},${T + 20} Q0,${T - 26} ${tw + 6},${T + 20} L${tw * 0.6},${T + 200} L0,${T + 250} L${-tw * 0.6},${T + 200} Z" fill="${v.shawl}" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>`;
   // top-of-torso disc and neck

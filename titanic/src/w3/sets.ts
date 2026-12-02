@@ -201,25 +201,80 @@ export function lockerHQ() {
   box(g, W - 0.01, H, D - 0.03, phong("#4a2c18", 10, "#000000"), 0, 0, -0.01);
   const lid = new THREE.Mesh(new THREE.ExtrudeGeometry(rrect(W + 0.04, D + 0.04, 0.012), { depth: 0.04, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 3 }), phong("#ffffff", 22, "#4a3420", { map: woodT(1) })); lid.rotation.x = -Math.PI / 2; lid.position.set(0, H / 2, D / 2 + 0.02); g.add(lid);
   // brass corner straps with rivets
-  const brass = phong("#7e6228", 70, "#ffe6a0");
+  const brass = phong("#ffffff", 34, "#8a7240", { map: canvasTex(256, 256, (c) => { const q = rnd(9); c.fillStyle = "#76602e"; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 16; i++) { const x = q() * 256, y = q() * 256, rr = 20 + q() * 60, gr = c.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, q() < 0.3 ? "rgba(84,112,92,0.16)" : "rgba(38,28,12,0.22)"); gr.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = gr; c.fillRect(x - rr, y - rr, rr * 2, rr * 2); } }, [10, 10]) });
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
     const st = new THREE.Mesh(new THREE.ExtrudeGeometry(rrect(0.05, 0.11, 0.008), { depth: 0.006, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.002, bevelSegments: 2 }), brass); st.position.set(sx * (W / 2 - 0.028), sy * (H / 2 - 0.06), D / 2 + 0.008); g.add(st);
     for (const dy of [-0.03, 0.03]) { const rv = new THREE.Mesh(new THREE.SphereGeometry(0.006, 10, 8), brass); rv.position.set(sx * (W / 2 - 0.028), sy * (H / 2 - 0.06) + dy, D / 2 + 0.018); g.add(rv); }
   }
   // hasp plate hinged on the lid, staple through it
   const hasp = new THREE.Mesh(new THREE.ExtrudeGeometry(rrect(0.06, 0.14, 0.01), { depth: 0.006, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.002, bevelSegments: 2 }), brass); hasp.position.set(0, H / 2 - 0.05, D / 2 + 0.012); g.add(hasp);
-  const staple = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.004, 8, 16, Math.PI), phong("#8a8a90", 90, "#ffffff")); staple.position.set(0, H / 2 - 0.09, D / 2 + 0.03); staple.rotation.y = Math.PI / 2; staple.rotation.z = Math.PI / 2; g.add(staple);
-  // padlock: bevelled steel body, chrome shackle, brass keyhole plate, the keyhole cut in
+  const staple = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.004, 8, 16, Math.PI), phong("#5e4a3a", 20, "#3a3a3a")); staple.position.set(0, H / 2 - 0.09, D / 2 + 0.03); staple.rotation.y = Math.PI / 2; staple.rotation.z = Math.PI / 2; g.add(staple);
+  // padlock: an old laminated steel lock, years at sea: rust bloom, pitting, keys' scratches round the hole, dull brass cover
   const lock = new THREE.Group(); lock.position.set(0, H / 2 - 0.17, D / 2 + 0.035); g.add(lock);
-  const steel = phong("#5c5f68", 110, "#e8ecff");
-  const body = new THREE.Mesh(new THREE.ExtrudeGeometry(rrect(0.1, 0.09, 0.018), { depth: 0.03, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 4 }), steel); body.position.z = -0.015; body.castShadow = true; lock.add(body);
-  const chrome = phong("#b8bcc6", 140, "#ffffff");
-  const sh = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.0075, 12, 28, Math.PI), chrome); sh.position.set(0, 0.07, 0.0); lock.add(sh);
-  for (const sx of [-0.03, 0.03]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.0075, 0.0075, 0.03, 12), chrome); leg.position.set(sx, 0.055, 0); lock.add(leg); }
-  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.004, 24), brass); plate.rotation.x = Math.PI / 2; plate.position.set(0, -0.008, 0.023); lock.add(plate);
-  const kh = new THREE.Shape(); kh.absarc(0, 0.004, 0.0065, 0, Math.PI * 2, false); const kh2 = new THREE.Shape(); kh2.moveTo(-0.003, 0.002); kh2.lineTo(0.003, 0.002); kh2.lineTo(0.0045, -0.014); kh2.lineTo(-0.0045, -0.014);
-  for (const k of [kh, kh2]) { const m = new THREE.Mesh(new THREE.ShapeGeometry(k, 16), new THREE.MeshBasicMaterial({ color: 0x030303 })); m.position.set(0, -0.008, 0.0255); lock.add(m); }
+  const rustT = (base: string, sd: number, scr = 0) => canvasTex(512, 512, (c) => { const q = rnd(sd); c.fillStyle = base; c.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 4000; i++) { const v = q() < 0.5 ? 0 : 255; c.fillStyle = `rgba(${v},${v},${v},${0.03 + q() * 0.05})`; c.fillRect(q() * 512, q() * 512, 1 + q() * 2, 1 + q() * 2); }
+    for (let i = 0; i < 46; i++) { const x = q() * 512, y = q() * 512, rr = 8 + q() * 46, gr = c.createRadialGradient(x, y, 0, x, y, rr); const dk = q() < 0.35; gr.addColorStop(0, dk ? `rgba(30,24,20,${0.25 + q() * 0.2})` : `rgba(${112 + q() * 24},${60 + q() * 14},${30 + q() * 8},${0.38 + q() * 0.25})`); gr.addColorStop(0.6, dk ? "rgba(30,24,20,0.1)" : "rgba(112,60,30,0.18)"); gr.addColorStop(1, "rgba(104,62,34,0)"); c.fillStyle = gr; c.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
+    for (let i = 0; i < 700; i++) { c.fillStyle = `rgba(${70 + q() * 50},${40 + q() * 24},${22},${0.35 + q() * 0.35})`; c.beginPath(); c.arc(q() * 512, q() * 512, 0.5 + q() * 1.4, 0, 7); c.fill(); }
+    for (let i = 0; i < 20 + scr; i++) { c.strokeStyle = `rgba(210,210,214,${0.06 + q() * 0.12})`; c.lineWidth = 0.6; const x = q() * 512, y = q() * 512, a = q() * 6.3, l = 4 + q() * 18; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); } }, [6, 6]);
+  const steelT = rustT("#5a5853", 31, 30); steelT.wrapS = steelT.wrapT = THREE.RepeatWrapping;
+  const steel = phong("#ffffff", 22, "#4a4a50", { map: steelT });
+  // body: six laminated plates riveted together, each a touch out of line
+  const BW = 0.078, BH = 0.066, NL = 6;
+  for (let i = 0; i < NL; i++) { const pl = new THREE.Mesh(new THREE.ExtrudeGeometry(rrect(BW, BH, 0.012), { depth: 0.032 / NL - 0.0006, bevelEnabled: true, bevelSize: 0.0012, bevelThickness: 0.0008, bevelSegments: 2 }), steel); pl.position.set((r() - 0.5) * 0.0012, (r() - 0.5) * 0.001 - 0.008, -0.016 + i * (0.032 / NL)); pl.castShadow = true; lock.add(pl); }
+  for (const [x, y] of [[-0.03, 0.017], [0.03, 0.017], [-0.03, -0.033], [0.03, -0.033]]) { const rv = new THREE.Mesh(new THREE.SphereGeometry(0.0032, 10, 6), steel); rv.scale.z = 0.5; rv.position.set(x, y, 0.0175); lock.add(rv); }
+  // shackle: thick, worn dull, rust at the joints
+  const shT = rustT("#66635e", 47, 10); shT.repeat.set(1, 1);
+  const shm = phong("#ffffff", 30, "#5a5a60", { map: shT });
+  const sh = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0068, 12, 28, Math.PI), shm); sh.position.set(0, 0.046, 0.0); lock.add(sh);
+  for (const sx of [-0.026, 0.026]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.0068, 0.0068, 0.03, 12), shm); leg.position.set(sx, 0.031, 0); lock.add(leg); }
+  // brass keyhole cover, patinated, swung aside on its pivot
+  const brassT = (sd: number, rep: number) => canvasTex(256, 256, (c) => { const q = rnd(sd); c.fillStyle = "#7a6232"; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 14; i++) { const x = q() * 256, y = q() * 256, rr = 20 + q() * 60, gr = c.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, q() < 0.3 ? "rgba(84,112,92,0.18)" : "rgba(38,28,12,0.22)"); gr.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = gr; c.fillRect(x - rr, y - rr, rr * 2, rr * 2); } for (let i = 0; i < 1500; i++) { c.fillStyle = `rgba(0,0,0,${0.03 + q() * 0.05})`; c.fillRect(q() * 256, q() * 256, 1, 1); } }, [rep, rep]);
+  const pat = phong("#ffffff", 30, "#6a5a30", { map: brassT(5, 30) });
+  const cov = new THREE.Mesh(new THREE.ExtrudeGeometry(rrect(0.016, 0.028, 0.007), { depth: 0.002, bevelEnabled: true, bevelSize: 0.0008, bevelThickness: 0.0006, bevelSegments: 1 }), pat); cov.geometry.translate(0, -0.011, 0); cov.position.set(0, 0.002, 0.0172); cov.rotation.z = 0.95; lock.add(cov);
+  const piv = new THREE.Mesh(new THREE.CylinderGeometry(0.0024, 0.0024, 0.003, 10), pat); piv.rotation.x = Math.PI / 2; piv.position.set(0, 0.002, 0.0195); lock.add(piv);
+  // keyhole: worn bright round the edge from the keys, black inside
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.0058, 0.0085, 24), phong("#9a9890", 60, "#cfcfd4")); ring.position.set(0, -0.012, 0.01735); lock.add(ring);
+  const kh = new THREE.Shape(); kh.absarc(0, 0.0, 0.0058, 0, Math.PI * 2, false); const kh2 = new THREE.Shape(); kh2.moveTo(-0.0026, -0.002); kh2.lineTo(0.0026, -0.002); kh2.lineTo(0.004, -0.016); kh2.lineTo(-0.004, -0.016);
+  for (const k of [kh, kh2]) { const m = new THREE.Mesh(new THREE.ShapeGeometry(k, 16), new THREE.MeshBasicMaterial({ color: 0x030303 })); m.position.set(0, -0.012, 0.0176); lock.add(m); }
+  // a rust streak running down the front of the locker from the staple
+  const streak = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.16), new THREE.MeshBasicMaterial({ map: canvasTex(64, 256, (c) => { const gr = c.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "rgba(110,48,18,0.55)"); gr.addColorStop(1, "rgba(110,48,18,0)"); c.fillStyle = gr; for (let i = 0; i < 9; i++) c.fillRect(20 + Math.sin(i * 3) * 10, 0, 3 + (i % 3) * 3, 160 + i * 10); }), transparent: true, depthWrite: false })); streak.position.set(0.01, H / 2 - 0.24, D / 2 + 0.0105); streak.layers.set(NOINK); g.add(streak);
   // frost along the top edges
   for (let i = 0; i < 70; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.002 + r() * 0.003, 4, 3), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.75, 0.85, 1.1) })); f.position.set((r() - 0.5) * W, H / 2 + 0.045 + r() * 0.004, D / 2 + 0.02 + (r() - 0.5) * 0.04); f.layers.set(NOINK); g.add(f); }
   return { g, lock };
+}
+
+// ---------------- saloon dressing: red carpet runner, rugs, potted palms, flowers ----------------
+export function rug(parent: THREE.Object3D, x: number, z: number, w: number, d: number, runner = false, seed = 3) {
+  const t = canvasTex(runner ? 256 : 512, runner ? 1024 : 512, (c) => { const W = c.canvas.width, Hc = c.canvas.height, q = rnd(seed);
+    c.fillStyle = "#7a1018"; c.fillRect(0, 0, W, Hc);
+    c.strokeStyle = "#c89a3a"; c.lineWidth = 10; c.strokeRect(14, 14, W - 28, Hc - 28); c.lineWidth = 4; c.strokeRect(34, 34, W - 68, Hc - 68);
+    c.fillStyle = "#5a0a12"; c.fillRect(40, 40, W - 80, Hc - 80);
+    // repeating medallions
+    const step = runner ? 72 : 46, sz = runner ? 22 : 15;
+    for (let y = 70; y < Hc - 50; y += step) for (let x = runner ? W / 2 : 66; x < W - 50; x += runner ? W : step) {
+      c.fillStyle = "#9a1c24"; c.beginPath(); c.moveTo(x, y - sz); c.lineTo(x + sz, y); c.lineTo(x, y + sz); c.lineTo(x - sz, y); c.closePath(); c.fill();
+      c.strokeStyle = "#b8903e"; c.lineWidth = 2; c.stroke(); c.fillStyle = "#1e2a4a"; c.beginPath(); c.arc(x, y, sz * 0.3, 0, 7); c.fill(); }
+    if (runner) { c.strokeStyle = "#b8903e"; c.lineWidth = 3; for (const x of [60, W - 60]) { c.beginPath(); for (let y = 50; y < Hc - 50; y += 16) c.lineTo(x + (y % 32 ? 8 : -8), y); c.stroke(); } }
+    for (let i = 0; i < 3000; i++) { c.fillStyle = `rgba(0,0,0,${q() * 0.08})`; c.fillRect(q() * W, q() * Hc, 2, 2); } });
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, d), [M("#5a0a12"), M("#5a0a12"), M("#ffffff", { map: t }), M("#5a0a12"), M("#5a0a12"), M("#5a0a12")]); m.position.set(x, 0.006, z); m.receiveShadow = true; parent.add(m);
+  return m;
+}
+export function palm(parent: THREE.Object3D, x: number, z: number, h = 2.2, seed = 1) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); parent.add(g); const q = rnd(seed);
+  const pot = new THREE.Mesh(new THREE.LatheGeometry([[0.001, 0], [0.2, 0], [0.26, 0.1], [0.3, 0.5], [0.33, 0.55], [0.001, 0.55]].map(([a, b]) => new THREE.Vector2(a, b)), 24), phong("#9a7a3a", 60, "#ffe2a0")); g.add(pot);
+  cyl(g, 0.03, 0.05, h * 0.55, M("#5a4a2a"), 0, 0.55 + h * 0.27, 0, 8);
+  const leafT = canvasTex(64, 256, (c) => { c.strokeStyle = "#3a5a2a"; c.lineWidth = 4; c.beginPath(); c.moveTo(32, 250); c.lineTo(32, 6); c.stroke(); c.fillStyle = "#4e7a36"; for (let y = 16; y < 240; y += 10) { const l = 28 * Math.sin((y / 256) * Math.PI); c.beginPath(); c.moveTo(32, y); c.lineTo(32 - l, y + 14); c.lineTo(32 - l + 4, y + 18); c.closePath(); c.fill(); c.beginPath(); c.moveTo(32, y); c.lineTo(32 + l, y + 14); c.lineTo(32 + l - 4, y + 18); c.closePath(); c.fill(); } });
+  leafT.wrapS = leafT.wrapT = THREE.ClampToEdgeWrapping;
+  const lm = new THREE.MeshLambertMaterial({ map: leafT, alphaTest: 0.5, side: THREE.DoubleSide });
+  for (let i = 0; i < 9; i++) { const lf = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 1.3), lm); lf.geometry.translate(0, 0.65, 0); lf.position.y = 0.55 + h * 0.52; lf.rotation.y = (i / 9) * Math.PI * 2 + q() * 0.4; lf.rotation.x = 0.7 + q() * 0.6; lf.rotation.order = "YXZ"; lf.layers.set(NOINK); g.add(lf); }
+  return g;
+}
+export function flowers(parent: THREE.Object3D, x: number, y: number, z: number, seed = 1) {
+  const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); const q = rnd(seed);
+  const vase = new THREE.Mesh(new THREE.LatheGeometry([[0.001, 0], [0.04, 0], [0.05, 0.06], [0.03, 0.14], [0.045, 0.17], [0.001, 0.17]].map(([a, b]) => new THREE.Vector2(a, b)), 16), phong("#e8eef4", 90, "#ffffff")); g.add(vase);
+  const cols = ["#f2e6e0", "#e8a0a8", "#f6d8c8", "#c84050"];
+  for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), M(cols[Math.floor(q() * 4)])); f.position.set((q() - 0.5) * 0.14, 0.2 + q() * 0.1, (q() - 0.5) * 0.14); g.add(f); }
+  for (let i = 0; i < 6; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), M("#4a6a3a")); l.scale.set(1.4, 0.5, 0.8); l.position.set((q() - 0.5) * 0.18, 0.18 + q() * 0.05, (q() - 0.5) * 0.18); g.add(l); }
+  return g;
 }

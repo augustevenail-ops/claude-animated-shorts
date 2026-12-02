@@ -1,9 +1,11 @@
-import { G_FLASH, THREE, stage, finish, NIGHT_OUT, INTERIOR, DAY, G_NIGHT, G_WARM, G_COLD, G_DAY, FINISH_DAY, FINISH_COLD, FINISH_FLASH, sunFrom, lamp, lantern, box, M, v3, puff, haze, glowSprite, rnd, canvasTex, Stage, NOINK, untone } from "./env";
+import { G_FLASH, THREE, stage, finish, NIGHT_OUT, INTERIOR, DAY, G_NIGHT, G_WARM, G_COLD, G_DAY, FINISH_DAY, FINISH_COLD, FINISH_FLASH, sunFrom, lamp, lantern, box, rod, M, v3, puff, haze, glowSprite, rnd, canvasTex, Stage, NOINK, untone } from "./env";
 import { card, kv, variety } from "./cards";
+import { bergAtHQ, growlers, bergHQ } from "./ice";
 import { nightSea, bergAt, NEST } from "./sets";
 import { hullWall, quay, shed, crane, nightDock, cutaway, bridgeSet, boilerRoom, corridor, floodWater, gate, boatDeck } from "./sets2";
 import { buildTitanic, HULL_H, DECK_BOAT, HALF, halfWidth, iceberg } from "../ship";
 import { makeSea, lifeboat } from "../hook3d";
+import { cloudSky, dayQuay, warehouse, craneHQ, lampPost, luggage, wagon, flagPole, gulls } from "./dock";
 import { skyDome } from "../common";
 
 type Shot = (cv: HTMLCanvasElement, q: URLSearchParams) => void | Promise<void>;
@@ -56,15 +58,34 @@ export const SHOTS2: Record<string, Shot> = {
   // ---- P03: Southampton, midday: crane shot from inside the crowd up to the funnels ----
   P03: async (cv, q) => {
     const s = stage(cv, DAY, 52); const end = q.get("end") === "1";
-    daySky(s); daySea(s);
-    const ship = buildTitanic({ lights: 0 }); s.scene.add(ship);
-    quay(s.scene, -160, 160, -15.6, 4);
-    for (let i = 0; i < 6; i++) shed(s.scene, -130 + i * 52, -60, 44, 20, 12, i % 2 ? "#8a5a44" : "#7a4e3c");
-    for (const x of [-70, -25, 30, 80]) crane(s.scene, x, -24, 20, Math.PI);
-    for (const x of [-100, -40, 20, 70, 115]) { const p0 = v3(x, 4.8, -17), p1 = v3(x + 6, 15, -12); const rp = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p0, p0.clone().lerp(p1, 0.5).add(v3(0, -2, 0)), p1]), 20, 0.08, 6), M("#d6c49a")); s.scene.add(rp); }
-    for (const fx of [42, 15, -12]) for (let k = 0; k < 7; k++) haze(s.scene, v3(fx - 6 - k * 9, DECK_BOAT + 22 + k * 5, k * 1.5), k < 2 ? "#5a5a60" : "#9a9aa0", 14 + k * 8, 0.5 - k * 0.05);
     if (!end) camAt(s, v3(22, 6.2, -16.9), v3(-10, 11, -20.5)); else camAt(s, v3(14, 46, -78), v3(10, 30, 0));
-    await crowd(s.scene, s, 200, (r) => v3(-45 + r() * 64, 4, -17.6 - r() * 15), () => 0, ["help", "bell", "bell", "stand", "point"], ["soulage", "neutre"], T(1, 1, 1), 7);
+    cloudSky(s.scene, 5); daySea(s);
+    const ship = buildTitanic({ lights: 0 }); s.scene.add(ship);
+    const Y = 4; dayQuay(s.scene, -900, 220, -15.6, Y);
+    // dock warehouses along the back of the quay, the White Star shed nearest; the town beyond, chimneys smoking
+    warehouse(s.scene, 0, -58, 76, 24, 16, { sign: "WHITE STAR LINE", seed: 2, floors: 3 });
+    warehouse(s.scene, 95, -58, 60, 24, 14, { col: "#7a4a3a", seed: 4 });
+    [[-88, 64, 15, "#93543a"], [-166, 70, 18, "#7e4632"], [-248, 66, 13, "#8a5a40"], [-330, 70, 17, "#7a4a34"], [-420, 80, 15, "#865038"], [-520, 90, 19, "#7a4630"]].forEach(([x, w, h, col], i) => warehouse(s.scene, x as number, -58 - (i % 2) * 6, w as number, 26, h as number, { col: col as string, seed: 10 + i, floors: (h as number) > 16 ? 4 : 3, smoke: i % 2 === 1 }));
+    { const r = rnd(77); for (let i = 0; i < 46; i++) { const x = -640 - r() * 420, z = -40 - r() * 260, w = 14 + r() * 26, h = 10 + r() * 22; warehouse(s.scene, x, z, w, 14 + r() * 10, h, { col: ["#8a5a44", "#7a6a5a", "#9a8a74", "#6a4a3a"][i % 4], seed: 40 + i, floors: Math.max(2, Math.round(h / 6)), smoke: i % 5 === 0 }); }
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(4, 40, 8), M("#6a6a72")); spire.position.set(-760, 48, -150); s.scene.add(spire); box(s.scene, 9, 30, 9, M("#9a8e7a"), -760, 15, -150); }
+    // electric cranes along the quay edge, jibs luffed over the ship
+    [[34, 0.5], [-24, 0.75], [-84, 0.4], [-150, 0.6], [-220, 0.5], [-300, 0.7]].forEach(([x, lf]) => craneHQ(s.scene, x, -21, 22, -Math.PI / 2, lf).position.y = Y);
+    // rails with goods wagons, lamp posts, luggage piled for loading, gangways up to the shell doors
+    [[-36, -37], [-43, -37], [-50, -37], [-14, -41.5], [-70, -41.5], [-77, -41.5]].forEach(([x, z], i) => wagon(s.scene, x, z, Y, ["#5a3a2a", "#6a2a22", "#4a4a3e"][i % 3], i));
+    for (let x = 40; x > -300; x -= 16) lampPost(s.scene, x, -34.2, Y);
+    luggage(s.scene, 12, -34.5, Y, 22, 1); luggage(s.scene, -14, -35, Y, 26, 2); luggage(s.scene, -52, -33, Y, 18, 3); luggage(s.scene, 26, -24, Y, 14, 4); luggage(s.scene, -100, -30, Y, 20, 5);
+    for (const gx of [-6, -44]) { const p0 = v3(gx, Y + 0.1, -21), p1 = v3(gx, Y + 6.4, -15.2); const L = p0.distanceTo(p1);
+      const gw = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.18, L), M("#ffffff", { map: canvasTex(64, 256, (c) => { c.fillStyle = "#8a6a4a"; c.fillRect(0, 0, 64, 256); c.fillStyle = "#5a4430"; for (let y = 0; y < 256; y += 12) c.fillRect(0, y, 64, 3); }) })); gw.position.copy(p0).lerp(p1, 0.5); gw.lookAt(p1); s.scene.add(gw);
+      for (const sx of [-0.8, 0.8]) { rod(s.scene, p0.clone().add(v3(sx, 1, 0)), p1.clone().add(v3(sx, 1, 0)), 0.03, M("#e8e4dc")); for (let k = 0; k <= 6; k++) { const pp = p0.clone().lerp(p1, k / 6).add(v3(sx, 0, 0)); rod(s.scene, pp, pp.clone().add(v3(0, 1, 0)), 0.025, M("#e8e4dc")); } } }
+    // mooring ropes from the bollards up to the ship
+    for (const x of [-100, -40, 20, 70, 115]) { const p0 = v3(x, Y + 0.8, -16.9), p1 = v3(x + 6, 15, -12); const rp = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p0, p0.clone().lerp(p1, 0.5).add(v3(0, -2, 0)), p1]), 20, 0.08, 6), M("#d6c49a")); s.scene.add(rp); }
+    // flags: the red ensign and the line's swallowtail house flag on the shed roof
+    const ensign = (c: CanvasRenderingContext2D) => { c.fillStyle = "#b8202a"; c.fillRect(0, 0, 256, 128); c.fillStyle = "#1e2a6a"; c.fillRect(0, 0, 120, 64); c.strokeStyle = "#ffffff"; c.lineWidth = 14; c.beginPath(); c.moveTo(0, 0); c.lineTo(120, 64); c.moveTo(120, 0); c.lineTo(0, 64); c.moveTo(60, 0); c.lineTo(60, 64); c.moveTo(0, 32); c.lineTo(120, 32); c.stroke(); c.strokeStyle = "#c8202a"; c.lineWidth = 7; c.beginPath(); c.moveTo(60, 0); c.lineTo(60, 64); c.moveTo(0, 32); c.lineTo(120, 32); c.stroke(); };
+    const house = (c: CanvasRenderingContext2D) => { c.fillStyle = "#c0222a"; c.beginPath(); c.moveTo(0, 0); c.lineTo(256, 0); c.lineTo(190, 64); c.lineTo(256, 128); c.lineTo(0, 128); c.fill(); c.fillStyle = "#ffffff"; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 16 : 38; c.lineTo(80 + Math.cos(a) * r, 64 + Math.sin(a) * r); } c.fill(); };
+    flagPole(s.scene, -20, -50, 16 + 8, 8, ensign, 1); flagPole(s.scene, 20, -50, 16 + 8, 8, house, 2); flagPole(s.scene, 60, -50, 14 + 8, 7, ensign, 3);
+    gulls(s.scene, v3(-40, 50, -40), 14, 60, 3); gulls(s.scene, v3(-140, 70, -10), 9, 80, 4);
+    if (q.get("smoke") !== "0") for (const fx of [42, 15, -12]) for (let k = 0; k < 7; k++) haze(s.scene, v3(fx - 6 - k * 9, DECK_BOAT + 22 + k * 5, k * 1.5), k < 2 ? "#5a5a60" : "#9a9aa0", 14 + k * 8, 0.5 - k * 0.05);
+    await crowd(s.scene, s, 200, (r) => v3(-45 + r() * 64, Y, -17.6 - r() * 15), () => 0, ["help", "bell", "bell", "stand", "point"], ["soulage", "neutre"], T(1, 1, 1), 7);
     sunFrom(s, v3(0.5, 1, 0.7), v3(10, 10, -20), 120);
     finish(s, G_DAY, end ? 85 : 40, 0.6, {}, FINISH_DAY);
   },
@@ -136,7 +157,7 @@ export const SHOTS2: Record<string, Shot> = {
     nightSea(s, { ship: false });
     const br = new THREE.Group(); br.position.set(0, 24, 0); br.rotation.y = Math.PI / 2; s.scene.add(br); // forward = +x
     const { wheel } = bridgeSet(br); wheel.rotation.z = 0.6;
-    s.scene.add(bergAt(380, 25, 40, 28, 78));
+    s.scene.add(bergAtHQ(380, 25, 40, 28, 78, { glow: 1.6 }));
     br.updateMatrixWorld(true);
     const c = br.localToWorld(v3(-2.4, 1.75, 3.0)), l = br.localToWorld(v3(0.6, 1.25, -3.2));
     camAt(s, c, l, -0.04);
@@ -149,7 +170,7 @@ export const SHOTS2: Record<string, Shot> = {
   P16: async (cv) => {
     const s = stage(cv, NIGHT_OUT, 36);
     const { ship } = nightSea(s, {}); ship!.rotation.y = 0.12;
-    s.scene.add(bergAt(118, 24, 16, 20, 79));
+    s.scene.add(bergAtHQ(118, 26, 19, 22, 79, { glow: 1.6 })); growlers(s.scene, 118, 24, 16, 18, 4);
     // wake: churned water curving away from the stern
     const r = rnd(4); const foam = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.6, 0.85), transparent: true, opacity: 0.45, depthWrite: false });
     for (let i = 0; i < 90; i++) { const t = i / 90, x = -HALF - t * 420, z = -t * t * 140 * 0.6 + (r() - 0.5) * (8 + t * 30); const f = new THREE.Mesh(new THREE.CircleGeometry(4 + t * 10, 12).rotateX(-Math.PI / 2), foam); f.position.set(x * Math.cos(0.12) , 0.2, -x * Math.sin(0.12) + z); f.layers.set(NOINK); s.scene.add(f); }
@@ -160,9 +181,9 @@ export const SHOTS2: Record<string, Shot> = {
   P17: async (cv) => {
     const s = stage(cv, NIGHT_OUT, 54);
     nightSea(s, {});
-    const b = bergAt(96, 12.5 + 15, 17, 24, 81); s.scene.add(b);
+    const b = bergAtHQ(96, 12.5 + 15, 17, 24, 81, { glow: 2.4, bright: 1.25, res: 2 }); s.scene.add(b); growlers(s.scene, 96, 27.5, 17, 10, 6);
     const r = rnd(8);
-    for (let i = 0; i < 26; i++) { const c = iceberg(100 + i, 0.6 + r() * 1.6, 0.8, "#eef6ff"); c.position.set(80 + r() * 40, r() < 0.5 ? HULL_H + 0.5 + r() * 8 : r() * 0.3, 4 + r() * 8); c.rotation.set(r() * 6, r() * 6, r() * 6); s.scene.add(c); }
+    for (let i = 0; i < 26; i++) { const sz = 0.5 + r() * 1.3, c = bergHQ(100 + i, sz, sz * 0.9, { res: 0.3, foam: false, skirt: false, glow: 3, bright: 1.3 }); c.position.set(80 + r() * 40, r() < 0.5 ? HULL_H + 0.5 + r() * 8 : r() * 0.3, 4 + r() * 8); c.rotation.set(r() * 6, r() * 6, r() * 6); s.scene.add(c); }
     for (let i = 0; i < 18; i++) haze(s.scene, v3(84 + r() * 24, 0.5 + r() * 4, 10 + r() * 4), "#cfe0ff", 3 + r() * 5, 0.35);
     camAt(s, v3(58, 2.2, 19), v3(104, 7, 9), 0.05);
     sunFrom(s, v3(0.3, 1, 0.6), v3(95, 8, 10), 60);
