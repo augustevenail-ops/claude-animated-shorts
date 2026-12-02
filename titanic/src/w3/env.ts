@@ -25,10 +25,15 @@ export const G_WARM: GradeParams = { ky: [0, 0.06, 0.19, 0.46, 0.74, 0.92, 1], s
 export const G_COLD: GradeParams = { ky: [0, 0.05, 0.16, 0.4, 0.68, 0.88, 1], sat: [0.7, 0.75, 0.7], tintS: [0.035, -0.01], tintM: [0.02, -0.006], tintH: [0.01, -0.004], vig: [0.3, 0.45] };
 export const G_DAY = GRADE_DAY2;
 
+export const SAFE = 0.84;
 export type Stage = ReturnType<typeof stage>;
 export function stage(cv: HTMLCanvasElement, P: Preset, fov = 40) {
   const s = setup(cv, fov);
   applyPreset(P, s.scene, s.sun);
+  // bleed: the composed frame fills only the central SAFE part of the 9:16 render; the rest is the same scene
+  // continuing outwards, so phones that crop the sides (or tablets the top/bottom) still see the whole shot
+  const q = new URLSearchParams(location.search), safe = Number(q.get("safe") ?? SAFE);
+  s.cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov) / 2) / safe));
   s.cam.near = 0.05; s.cam.far = 8000; s.cam.updateProjectionMatrix();
   return s;
 }
