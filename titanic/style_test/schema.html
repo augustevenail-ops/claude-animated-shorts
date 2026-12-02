@@ -1,0 +1,53 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#050a1f}svg{display:block}</style></head><body>
+<svg id="s" width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+const TL = [70, 560], TR = [1010, 560], AP = [540, 1440];
+const CX = 540, YT = 560, YB = 1440;
+const widthAt = (y) => (YB - y) / (YB - YT) * (TR[0] - TL[0]);
+const ff = 'Arial Black, Arial, sans-serif';
+let out = `<defs>
+<radialGradient id="bg" cx="0.5" cy="0.42" r="0.75"><stop offset="0" stop-color="#2a2c3a"/><stop offset="1" stop-color="#06070d"/></radialGradient>
+<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#f2b441" stop-opacity="0.55"/><stop offset="1" stop-color="#f2b441" stop-opacity="0"/></radialGradient>
+<linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7d58a" stop-opacity="0.18"/><stop offset="1" stop-color="#0b0d14" stop-opacity="0.85"/></linearGradient>
+</defs><rect width="1080" height="1920" fill="url(#bg)"/>`;
+// sea lines at the bottom, like the reference's water
+for (let i = 0; i < 9; i++) { const y = 1500 + i * 40; out += `<path d="M0,${y} Q270,${y - 14} 540,${y} T1080,${y}" stroke="#6b5a3a" stroke-opacity="${0.25 + i * 0.04}" fill="none" stroke-width="2"/>`; }
+// funnel body
+out += `<path d="M${TL} L${TR} L${AP} Z" fill="url(#face)" stroke="#8a8f9e" stroke-width="3" stroke-opacity="0.8"/>`;
+// layers
+for (let y = YT + 60; y < YB; y += 60) { const w = widthAt(y) / 2; out += `<path d="M${CX - w},${y} L${CX + w},${y}" stroke="#b9c2d8" stroke-opacity="0.22" stroke-width="2"/>`; }
+// passengers as dots, denser at the top (more people) and thinning to the apex
+let s = 11; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+for (let i = 0; i < 2600; i++) {
+  const y = YT + Math.pow(r(), 0.8) * (YB - YT - 20);
+  const w = widthAt(y) / 2; const x = CX + (r() * 2 - 1) * w * 0.96;
+  const bright = y < 900 ? 1 : 0.55;
+  out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(2.4 + r()).toFixed(1)}" fill="#f2b441" opacity="${(0.55 * bright + r() * 0.35).toFixed(2)}"/>`;
+}
+// lifeboat level: top portion holds the 1 178 places, drawn as a bright line
+const yC = 900; out += `<path d="M${CX - widthAt(yC) / 2},${yC} L${CX + widthAt(yC) / 2},${yC}" stroke="#ffffff" stroke-width="4" stroke-dasharray="14 10"/>`;
+// highlighted zone for the reader: a rhombus at the third-class level
+const yH = 1080, wh = widthAt(yH) / 2;
+out += `<ellipse cx="${CX}" cy="${yH}" rx="${wh * 0.9}" ry="150" fill="url(#glow)"/>`;
+out += `<path d="M${CX - wh * 0.55},${yH} L${CX},${yH - 52} L${CX + wh * 0.55},${yH} L${CX},${yH + 52} Z" fill="none" stroke="#f2b441" stroke-width="6" stroke-linejoin="round"/>`;
+// the apex glow
+out += `<ellipse cx="${AP[0]}" cy="${AP[1] + 20}" rx="120" ry="120" fill="url(#glow)" opacity="0.7"/>`;
+// pills
+const pill = (x, y, text, col = '#ffffff', stroke = '#ffffff') => {
+  const w = text.length * 17 + 46; return `<rect x="${x - w / 2}" y="${y - 27}" width="${w}" height="54" rx="27" fill="#0b0d14" stroke="${stroke}" stroke-width="3"/><text x="${x}" y="${y + 9}" text-anchor="middle" font-family="${ff}" font-size="26" font-weight="900" fill="${col}" letter-spacing="1">${text}</text>`;
+};
+out += pill(CX, 430, 'À BORD · 2 224');
+out += `<path d="M${CX},457 L${CX},${YT}" stroke="#ffffff" stroke-opacity="0.6" stroke-width="2"/>`;
+out += pill(850, 790, 'LES CANOTS · 1 178', '#ffffff', '#ffffff');
+out += `<path d="M${850 - 150},790 L${CX + widthAt(yC) / 2 - 20},${yC}" stroke="#ffffff" stroke-width="2"/>`;
+out += pill(CX + 260, yH - 92, 'TOI · TROISIÈME CLASSE', '#f2b441', '#f2b441');
+out += `<path d="M${CX + 260 - 60},${yH - 66} L${CX + wh * 0.55},${yH}" stroke="#f2b441" stroke-width="2"/>`;
+out += pill(230, 1560, 'LE FOND · 3 800 m', '#ffffff', '#ffffff');
+out += `<path d="M330,1560 L${AP[0] - 10},${AP[1] - 6}" stroke="#ffffff" stroke-width="2"/>`;
+// HUD
+const hud = (x, y, a, anchor = 'start', col = '#f2b441') => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="${col}" letter-spacing="4">${a}</text>`;
+out += hud(60, 250, '● 14 AVRIL 1912') + `<text x="60" y="330" font-family="${ff}" font-size="68" font-weight="900" fill="#e9edf6">23:40</text><text x="60" y="380" font-family="Arial, sans-serif" font-size="22" fill="#9aa3b8" letter-spacing="5">IMPACT</text>`;
+out += hud(1020, 250, 'CANOTS · PLACES', 'end') + `<text x="1020" y="330" text-anchor="end" font-family="${ff}" font-size="60" font-weight="900" fill="#e9edf6">1 178 <tspan fill="#f2b441" font-size="40">/ 2 224</tspan></text>`;
+document.getElementById('s').innerHTML = out;
+document.body.dataset.done = '1';
+</script></body></html>

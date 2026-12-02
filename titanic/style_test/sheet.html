@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#0a1230}
+svg{display:block}
+</style></head><body>
+<svg id="s" width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+<script src="figs.js"></script>
+<script>
+const NAVY_BG = `<defs>${SKIN}<radialGradient id="bg" cx="0.5" cy="0.35" r="0.8"><stop offset="0" stop-color="#1c2c66"/><stop offset="1" stop-color="#050a1f"/></radialGradient></defs><rect width="1080" height="1920" fill="url(#bg)"/>`;
+const label = (x, y, t) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="23" fill="#f2b441" letter-spacing="2">${t}</text>`;
+const title = `<text x="540" y="130" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="48" fill="#ffffff" font-weight="900">TEST PERSONNAGE</text><text x="540" y="180" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" fill="#9fb4ff" letter-spacing="3">VUES · EXPRESSIONS · POSES</text>`;
+let g = '';
+// row 1: views
+g += wrap(figure({ view: 'back', pose: 'stand', coat: '#2b3f78', trouser: '#1b2347', hair: 'bun', hc: '#2a2220' }), 180, 660, 0.9) + label(180, 730, 'DE DOS');
+g += wrap(figure({ view: 'profile', pose: 'stand', coat: '#5a4636', trouser: '#2d241c', hair: 'bowler', hat: '#1d1f2a', expr: 'calm' }), 540, 660, 0.9) + label(540, 730, 'DE PROFIL');
+g += wrap(figure({ view: 'front', pose: 'hold', coat: '#3a5f5a', trouser: '#1f3330', hair: 'bonnet', hat: '#7a3a4a', expr: 'smile' }), 900, 660, 0.9) + label(900, 730, 'DE FACE · SOURIRE');
+// row 2: expressions (front, same body)
+const exprs = [['calm', 'CALME'], ['shout', 'CRIE'], ['fear', 'PEUR'], ['smile', 'SOURIT']];
+exprs.forEach(([e, t], i) => { const x = 135 + i * 270; g += wrap(figure({ view: 'front', pose: 'stand', coat: '#8a4f2e', trouser: '#3d2414', hair: 'curls', hc: '#c9a25a', expr: e }), x, 1180, 0.62) + label(x, 1240, t); });
+// row 3: poses (three-quarter back, reaching)
+const poses = [['stand', 'DEBOUT', 'cap', '#1d2b52'], ['reach', 'TEND LES BRAS', 'bun', '#4c4a58'], ['climb', 'ESCALADE', 'cap', '#6b3a2a'], ['hold', 'SERRE UN ENFANT', 'curls', '#2f5b4d']];
+poses.forEach(([p, t, h, c], i) => { const x = 135 + i * 270; g += wrap(figure({ view: 'front', pose: p, coat: c, trouser: '#171a2c', hair: h, hc: '#15131a', hat: '#222', expr: p === 'climb' ? 'shout' : 'calm' }), x, 1640, 0.62) + label(x, 1700, t); });
+document.getElementById('s').innerHTML = NAVY_BG + title + g;
+document.body.dataset.done = '1';
+</script></body></html>
