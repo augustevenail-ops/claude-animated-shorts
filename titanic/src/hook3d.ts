@@ -362,6 +362,7 @@ export function hook3d(cv: HTMLCanvasElement, q: URLSearchParams) {
   if (q.get("lk")) { const v = q.get("lk")!.split(",").map(Number); LK.set(v[0], v[1], v[2]); }
   cam.position.copy(CP); cam.lookAt(LK);
   cam.rotateZ(-0.06 * (1 - sE) - 0.004 + 0.005 * Math.sin(t * 2.1)); // banked into the left-hand turn, levelling out on arrival
+  if (q.get("roll")) cam.rotateZ(Number(q.get("roll"))); // still frames: extra roll (e.g. a top-down shot with the ship upright in frame)
   cam.far = 20000; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   setAreaGlow(cam, new THREE.Vector3(62, 14, 0), [0.6, 0.32, 0.12], 140); // the lit ship warms the ice and wreckage around it
   applyPreset(NIGHT2, scene, sun); sun.castShadow = false;
@@ -565,6 +566,15 @@ export function hook3d(cv: HTMLCanvasElement, q: URLSearchParams) {
   // oars resting in the water
   for (const [x, sgn] of [[-1.8, 1], [1.2, 1], [-1.2, -1]] as const) { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 4.5, 6), mat("#c9a46a")); const w = new THREE.Vector3(x, 0.7, sgn * 2.0); boat.localToWorld(w); o.position.copy(w); o.rotation.set(sgn * 0.1, 0.35, Math.PI / 2); o.position.y = 0.25; scene.add(o); }
 
+  // ---- storyboard stills before the collision: the ship upright and whole on an empty black sea ----
+  if (q.get("calm")) {
+    for (const c of [...scene.children]) if (c !== outer && c !== skyObj && c !== sea && !(c as THREE.Light).isLight) scene.remove(c);
+    outer.rotation.set(0, 0, 0); outer.position.set(SHIP_C.x, 0, 0); outer.updateMatrixWorld(true);
+    const folkS: THREE.Object3D[] = []; outer.traverse((o) => { const m = (o as THREE.Sprite).material as THREE.SpriteMaterial; if ((o as THREE.Sprite).isSprite && m.alphaTest === 0.5) folkS.push(o); });
+    folkS.forEach((o) => o.parent?.remove(o));
+    if (q.get("noship")) scene.remove(outer);
+    if (q.get("berg")) { const v = q.get("berg")!.split(",").map(Number); const b = berg(77, v[3] ?? 40, v[4] ?? 26); b.position.set(v[0], v[1], v[2]); b.rotation.y = 0.7; scene.add(b); }
+  }
   // ---- hologram still: the same ship as a cyan wire model on a dark sky, upper decks in gold ----
   if (q.get("still") === "holo") {
     for (const c of [...scene.children]) if (c !== outer && !(c as THREE.Light).isLight) scene.remove(c);

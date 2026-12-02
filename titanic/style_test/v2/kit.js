@@ -54,7 +54,7 @@ function face(view, expr, o, part = 'base') {
   }
   // brows: [inner offset y, outer offset y]
   const B = { neutre: null, inquiet: [-52, -42], peur: [-60, -50], crie: [-38, -54], triste: [-48, -38], determine: [-38, -48], soulage: [-50, -48] }[expr];
-  if (part === 'brows') { let b = '';
+  if (part === 'brows') { let b = ''; if (o.capLow) return '';
   if (B) for (const [x, y, k] of E) {
     const inner = view === 'front' ? (x < 0 ? 1 : -1) : -1; // inner end points to the nose
     const xi = x + inner * 6 * k, xo = x - inner * 16 * k;
@@ -82,7 +82,7 @@ function hairInside(view, o) { // clipped to the head disc
   const c = o.hairCol;
   switch (o.hair) {
     case 'cap': case 'kidcap':
-      if (view === 'back') return `<path d="M-110,-60 L110,-60 L110,46 Q0,64 -110,46 Z" fill="${c}"/>`;
+      if (view === 'back') return `<path d="M-110,-60 L110,-60 L110,78 Q0,96 -110,78 Z" fill="${c}"/>`;
       if (view === 'p') return `<path d="M-110,-60 L-62,-60 Q-74,0 -60,44 L-110,60 Z" fill="${c}"/><path d="M-2,-58 L16,-58 L13,4 Q4,0 -2,-58 Z" fill="${c}"/>`;
       return view === 'q' ? `<path d="M-104,-58 L-78,-58 L-80,24 Q-96,16 -104,-58 Z" fill="${c}"/>` : `<path d="M-104,-58 L-80,-58 L-82,26 Q-96,18 -104,-58 Z" fill="${c}"/><path d="M104,-58 L80,-58 L82,26 Q96,18 104,-58 Z" fill="${c}"/>`;
     case 'bun':
@@ -126,7 +126,13 @@ function hairOver(view, o) { // hats and facial hair, drawn over the outline
     out += `<path d="M${x0 - 38},-250 L${x0 - 30},-120" stroke="#ffffff" stroke-opacity="0.18" stroke-width="10" stroke-linecap="round"/>`;
     out += `<ellipse cx="${x0}" cy="-84" rx="${view === 'p' ? 96 : 106}" ry="18" fill="${hc}" ${s}/>`;
   }
-  if (o.hair === 'officer') {
+  if (o.hair === 'officer' && o.capLow) { // cap pulled down over the eyes (the officer with the key)
+    out += `<path d="M-100,-40 Q-106,-116 0,-120 Q106,-116 100,-40 Z" fill="${hc}" ${s}/>`;
+    out += `<rect x="-98" y="-46" width="196" height="28" fill="#141418" ${s}/>`;
+    if (view !== 'back') out += `<circle cx="${view === 'front' ? 0 : 40}" cy="-76" r="11" fill="#d9a441" stroke="${INK}" stroke-width="4"/>`;
+    if (view === 'front') out += `<path d="M-76,-18 Q0,30 76,-18 Q0,-2 -76,-18 Z" fill="#0c0c10" ${s}/>`;
+    else if (view !== 'back') out += `<path d="M40,-20 Q124,0 136,-24 Q104,-34 70,-28 Z" fill="#0c0c10" ${s}/>`;
+  } else if (o.hair === 'officer') {
     out += `<path d="M-100,-80 Q-106,-148 0,-152 Q106,-148 100,-80 Z" fill="${hc}" ${s}/>`;
     out += `<rect x="-98" y="-86" width="196" height="28" fill="#141418" ${s}/>`;
     if (view !== 'back') out += `<circle cx="${view === 'front' ? 0 : 40}" cy="-114" r="11" fill="#d9a441" stroke="${INK}" stroke-width="4"/>`;
@@ -162,6 +168,14 @@ const POSE = {
   help: { L: [-150, -930], R: [150, -930] },
   gate: { L: [-64, -660], R: [64, -700] },
   child: { L: [-20, -520], R: [30, -540] },
+  toast: { L: [-58, -328], R: [92, -740] },
+  wheel: { L: [-74, -560], R: [74, -560] },
+  lever: { L: [-58, -328], R: [150, -560] },
+  fall: { L: [-190, -860], R: [180, -900] },
+  rail: { L: [-96, -520], R: [96, -520] },
+  bell: { L: [-58, -328], R: [70, -1000] },
+  block: { L: [-58, -328], R: [250, -640] },
+  hug: { L: [-24, -520], R: [36, -500] },
 };
 function figure(o) {
   const v = Object.assign({ view: 'front', pose: 'stand', expr: 'neutre', skinArms: false, kid: false }, o);
@@ -176,6 +190,7 @@ function figure(o) {
   // legs and shoes
   const legs = v.pose === 'run'
     ? [[-6, HEM + 10, -110, ANK - 40], [10, HEM + 10, 120, ANK]]
+    : v.pose === 'fall' ? [[-14, HEM + 10, -100, ANK - 70], [14, HEM + 10, 70, ANK + 10]]
     : v.view === 'p' ? [[-10, HEM + 10, -14, ANK], [10, HEM + 10, 12, ANK]]
       : v.view === 'q' ? [[-26 + dx, HEM + 10, -30 + dx, ANK], [32 + dx, HEM + 10, 38 + dx, ANK]]
         : [[-34, HEM + 10, -40, ANK], [34, HEM + 10, 40, ANK]];
