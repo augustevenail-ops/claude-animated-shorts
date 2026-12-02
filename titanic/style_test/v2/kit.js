@@ -101,7 +101,7 @@ function hairInside(view, o) { // clipped to the head disc
       if (view === 'p') return `<path d="M-110,-30 Q-40,-20 -10,-24 L-6,30 L-110,40 Z" fill="${c}"/>`;
       return `<path d="M-110,-40 Q-90,-30 -84,30 L-110,30 Z" fill="${c}"/><path d="M110,-40 Q90,-30 84,30 L110,30 Z" fill="${c}"/>`;
     case 'top': case 'officer':
-      if (view === 'back') return `<path d="M-110,-40 L110,-40 L110,36 Q0,56 -110,36 Z" fill="${c}"/>`;
+      if (view === 'back') return `<path d="M-110,-110 L110,-110 L110,74 Q0,94 -110,74 Z" fill="${c}"/>`;
       if (view === 'p') return `<path d="M-110,-40 L-14,-40 L-14,24 L-110,44 Z" fill="${c}"/>`;
       return `<path d="M-104,-36 L-82,-36 L-84,22 Q-96,14 -104,-36 Z" fill="${c}"/><path d="M104,-36 L82,-36 L84,22 Q96,14 104,-36 Z" fill="${c}"/>`;
   }
@@ -138,6 +138,31 @@ function hairOver(view, o) { // hats and facial hair, drawn over the outline
     if (view !== 'back') out += `<circle cx="${view === 'front' ? 0 : 40}" cy="-114" r="11" fill="#d9a441" stroke="${INK}" stroke-width="4"/>`;
     if (view === 'front') out += `<path d="M-72,-58 Q0,-30 72,-58 Q0,-44 -72,-58 Z" fill="#0c0c10" ${s}/>`;
     else if (view !== 'back') out += `<path d="M44,-60 Q120,-46 132,-64 Q104,-72 70,-68 Z" fill="#0c0c10" ${s}/>`;
+  }
+  if (o.hat) {
+    const x0 = dir ? 8 : 0, k = view === 'p' ? 0.86 : 1, w = (n) => n * k;
+    if (o.hat === 'bowler') {
+      out += `<path d="M${x0 - w(76)},-70 Q${x0 - w(80)},-176 ${x0},-178 Q${x0 + w(80)},-176 ${x0 + w(76)},-70 Z" fill="${hc}" ${s}/>`;
+      out += `<path d="M${x0 - w(76)},-92 L${x0 + w(76)},-92 L${x0 + w(76)},-72 L${x0 - w(76)},-72 Z" fill="${tone(hc, 0.6)}"/>`;
+      out += `<path d="M${x0 - w(112)},-62 Q${x0},-84 ${x0 + w(112)},-62 Q${x0},-50 ${x0 - w(112)},-62 Z" fill="${hc}" ${s}/>`;
+      out += `<path d="M${x0 - 40},-160 Q${x0 - 50},-120 ${x0 - 44},-100" stroke="#fff" stroke-opacity="0.2" stroke-width="9" fill="none" stroke-linecap="round"/>`;
+    } else if (o.hat === 'boater') {
+      const st = o.hatCol || '#d8c08a';
+      out += `<path d="M${x0 - w(124)},-70 Q${x0},-94 ${x0 + w(124)},-70 Q${x0},-48 ${x0 - w(124)},-70 Z" fill="${st}" ${s}/>`;
+      out += `<path d="M${x0 - w(70)},-76 L${x0 - w(66)},-140 L${x0 + w(66)},-140 L${x0 + w(70)},-76 Z" fill="${st}" ${s}/>`;
+      out += `<path d="M${x0 - w(69)},-100 L${x0 + w(69)},-100 L${x0 + w(70)},-80 L${x0 - w(70)},-80 Z" fill="${o.ribbon || '#2a2f4a'}"/>`;
+      for (let i = 0; i < 6; i++) out += `<path d="M${x0 - w(60) + i * w(24)},-136 l0,30" stroke="${tone(st, 0.8)}" stroke-width="3"/>`;
+    } else if (o.hat === 'ladyhat') {
+      out += `<path d="M${x0 - w(78)},-80 Q${x0 - w(70)},-170 ${x0},-170 Q${x0 + w(70)},-170 ${x0 + w(78)},-80 Z" fill="${hc}" ${s}/>`;
+      out += `<path d="M${x0 - w(156)},-74 Q${x0},-118 ${x0 + w(156)},-74 Q${x0},-40 ${x0 - w(156)},-74 Z" fill="${hc}" ${s}/>`;
+      out += `<path d="M${x0 - w(76)},-108 L${x0 + w(76)},-108 L${x0 + w(77)},-88 L${x0 - w(77)},-88 Z" fill="${o.ribbon || '#7a2a3a'}"/>`;
+      out += `<circle cx="${x0 + w(52)}" cy="-112" r="20" fill="${o.flower || '#e6c6c0'}" ${s.replace('8', '5')}/><circle cx="${x0 + w(28)}" cy="-118" r="14" fill="${o.flower || '#e6c6c0'}" ${s.replace('8', '5')}/>`;
+    } else if (o.hat === 'scarf') {
+      const sc = hc || '#6a5a4a';
+      if (view === 'back') out += `<path d="M-108,40 Q-118,-120 0,-122 Q118,-120 108,40 Q0,70 -108,40 Z" fill="${sc}" ${s}/><path d="M-20,50 L-40,110 L0,90 L40,110 L20,50 Z" fill="${sc}" ${s}/>`;
+      else out += `<path d="M${x0 - 110},30 Q${x0 - 120},-122 ${x0},-124 Q${x0 + 120},-122 ${x0 + 110},30 Q${x0 + 96},-40 ${x0 + 58},-60 Q${x0},-72 ${x0 - 58},-60 Q${x0 - 96},-40 ${x0 - 110},30 Z" fill="${sc}" ${s}/>`;
+      out += `<path d="M${x0 - 70},-110 Q${x0},-96 ${x0 + 70},-110" stroke="${tone(sc, 0.75)}" stroke-width="5" fill="none"/>`;
+    }
   }
   if (o.hair === 'updo' && o.feather) out += `<path d="M58,-128 Q118,-196 96,-238 Q86,-170 46,-134 Z" fill="#f2efe8" ${s.replace('8', '5')}/>`;
   // facial hair
@@ -244,9 +269,10 @@ function figure(o) {
   const hx = v.view === 'q' ? 6 : v.view === 'p' ? 6 : 0;
   g += `<g transform="translate(${hx},${HC})">`;
   g += `<circle r="150" fill="url(#halo)"/>` + hairBehind(v.view, v);
+  if (v.view === 'back' && v.hat !== 'scarf') for (const sx of [-1, 1]) g += `<ellipse cx="${sx * 98}" cy="10" rx="18" ry="26" fill="#d9dadf" stroke="${INK}" stroke-width="7"/>`; // ears
   g += `<clipPath id="${id}h"><circle r="100"/></clipPath>`;
   g += `<circle r="100" fill="${v.view === 'back' && v.hair !== 'bald' && v.hair !== 'cap' && v.hair !== 'kidcap' && v.hair !== 'top' && v.hair !== 'officer' ? v.hairCol : 'url(#skin)'}"/>`;
-  g += `<g clip-path="url(#${id}h)">${hairInside(v.view, v)}</g>`;
+  g += `<g clip-path="url(#${id}h)">${hairInside(v.view, v)}${v.view === 'back' && v.hair !== 'bald' ? `<path d="M-60,-70 Q-50,10 -40,70 M-20,-80 Q-14,0 -10,80 M20,-80 Q16,0 12,80 M58,-70 Q50,10 42,70" stroke="${tone(v.hairCol || '#333333', 0.7)}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M-110,66 Q0,100 110,66 L110,110 L-110,110 Z" fill="#d4d5d9"/>` : ''}</g>`;
   g += `<circle r="100" fill="none" stroke="${INK}" stroke-width="9"/>`;
   g += face(v.view === 'q' ? 'q' : v.view === 'p' ? 'p' : v.view, v.expr, v);
   g += hairOver(v.view === 'q' ? 'q' : v.view === 'p' ? 'p' : v.view, v);

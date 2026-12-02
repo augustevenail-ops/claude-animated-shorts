@@ -43,7 +43,9 @@ export function finish(s: Stage, grade: GradeParams, focus: number, blur = 1, in
 }
 export { FINISH_DAY, FINISH_NIGHT };
 export const FINISH_COLD: FinishParams = { shadow: [-0.01, 0.006, 0.03], high: [0.0, 0.01, 0.02], vig: 0.5, grain: 0.022, ca: 0.0026 };
-export const FINISH_FLASH: FinishParams = { shadow: [-0.006, 0.01, 0.035], high: [0.0, 0.008, 0.02], vig: 0.55, grain: 0.04, ca: 0.0035 };
+export const FINISH_FLASH: FinishParams = { shadow: [0.01, 0.012, 0.03], high: [0.02, 0.014, 0.0], vig: 0.62, grain: 0.01, ca: 0.0045 };
+/** flash-back: faded, desaturated, lifted blacks and soft highlights like an old photograph, cool cast */
+export const G_FLASH: GradeParams = { ky: [0.07, 0.12, 0.22, 0.43, 0.66, 0.82, 0.9], sat: [0.32, 0.38, 0.4], tintS: [0.02, -0.006], tintM: [0.01, 0.004], tintH: [-0.01, 0.012], vig: [0.32, 0.5] };
 
 // ---------------- light helpers ----------------
 const GLOW = radialTex([[0, "rgba(255,255,255,1)"], [0.18, "rgba(255,255,255,0.55)"], [0.5, "rgba(255,255,255,0.12)"], [1, "rgba(255,255,255,0)"]]);

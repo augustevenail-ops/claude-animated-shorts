@@ -1,3 +1,4 @@
+import { twoTone } from "../shade";
 // Detailed set pieces for close shots, plus the open-sea night environment around the ship.
 import { THREE, M, NOINK, box, cyl, rod, rope, v3, lantern, lamp, plates, planks, canvasTex, rnd, Stage, sunFrom, glowSprite } from "./env";
 import { buildTitanic, HULL_H, DECK_BOAT, HALF, halfWidth } from "../ship";
@@ -186,4 +187,39 @@ export function saloon(parent: THREE.Object3D) {
   for (let x = -10.5; x <= 10.5; x += 3.5) for (const z of [-6, 0, 6]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.2, 1.3) })); b.position.set(x, Hh - 0.12, z); b.layers.set(NOINK); g.add(b); g.add(glowSprite(v3(x, Hh - 0.15, z), [0.7, 0.5, 0.3], 1.2)); }
   for (const [x, z] of [[-7, -5], [0, -5], [7, -5], [-4, 3], [4, 3]] as const) { const l = new THREE.PointLight(new THREE.Color(1.0, 0.72, 0.45), 2.2, 14, 1.4); l.position.set(x, Hh - 0.5, z); g.add(l); }
   return g;
+}
+
+// ---------------- binocular locker, close-up quality: bevelled planks, brass with highlights, a real padlock ----------------
+const phong = (c: string, shin: number, spec: string, o: THREE.MeshPhongMaterialParameters = {}) => twoTone(new THREE.MeshPhongMaterial({ color: c, shininess: shin, specular: new THREE.Color(spec), ...o }));
+function rrect(w: number, h: number, r: number) { const s = new THREE.Shape(); s.moveTo(-w / 2 + r, -h / 2); s.lineTo(w / 2 - r, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r); s.lineTo(w / 2, h / 2 - r); s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2); s.lineTo(-w / 2 + r, h / 2); s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r); s.lineTo(-w / 2, -h / 2 + r); s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2); return s; }
+export function lockerHQ() {
+  const g = new THREE.Group();
+  const r = rnd(17);
+  const woodT = (k: number) => canvasTex(256, 64, (c) => { c.fillStyle = ["#6e4126", "#7a4a2c", "#664024"][k % 3]; c.fillRect(0, 0, 256, 64); for (let i = 0; i < 40; i++) { c.strokeStyle = `rgba(30,12,4,${0.08 + 0.12 * r()})`; c.lineWidth = 1 + r() * 2; c.beginPath(); const y = r() * 64; c.moveTo(0, y); c.bezierCurveTo(80, y + (r() - 0.5) * 10, 170, y + (r() - 0.5) * 10, 256, y + (r() - 0.5) * 6); c.stroke(); } c.fillStyle = "rgba(255,230,190,0.06)"; c.fillRect(0, 0, 256, 6); }, [1, 1]);
+  const W = 0.56, H = 0.36, D = 0.3, n = 5;
+  for (let i = 0; i < n; i++) { const pg = new THREE.ExtrudeGeometry(rrect(W, H / n - 0.006, 0.008), { depth: 0.02, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2 }); const m = new THREE.Mesh(pg, phong("#ffffff", 18, "#3a2a1a", { map: woodT(i) })); m.position.set(0, -H / 2 + (i + 0.5) * (H / n), D / 2 - 0.02); m.castShadow = m.receiveShadow = true; g.add(m); }
+  box(g, W - 0.01, H, D - 0.03, phong("#4a2c18", 10, "#000000"), 0, 0, -0.01);
+  const lid = new THREE.Mesh(new THREE.ExtrudeGeometry(rrect(W + 0.04, D + 0.04, 0.012), { depth: 0.04, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 3 }), phong("#ffffff", 22, "#4a3420", { map: woodT(1) })); lid.rotation.x = -Math.PI / 2; lid.position.set(0, H / 2, D / 2 + 0.02); g.add(lid);
+  // brass corner straps with rivets
+  const brass = phong("#7e6228", 70, "#ffe6a0");
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    const st = new THREE.Mesh(new THREE.ExtrudeGeometry(rrect(0.05, 0.11, 0.008), { depth: 0.006, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.002, bevelSegments: 2 }), brass); st.position.set(sx * (W / 2 - 0.028), sy * (H / 2 - 0.06), D / 2 + 0.008); g.add(st);
+    for (const dy of [-0.03, 0.03]) { const rv = new THREE.Mesh(new THREE.SphereGeometry(0.006, 10, 8), brass); rv.position.set(sx * (W / 2 - 0.028), sy * (H / 2 - 0.06) + dy, D / 2 + 0.018); g.add(rv); }
+  }
+  // hasp plate hinged on the lid, staple through it
+  const hasp = new THREE.Mesh(new THREE.ExtrudeGeometry(rrect(0.06, 0.14, 0.01), { depth: 0.006, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.002, bevelSegments: 2 }), brass); hasp.position.set(0, H / 2 - 0.05, D / 2 + 0.012); g.add(hasp);
+  const staple = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.004, 8, 16, Math.PI), phong("#8a8a90", 90, "#ffffff")); staple.position.set(0, H / 2 - 0.09, D / 2 + 0.03); staple.rotation.y = Math.PI / 2; staple.rotation.z = Math.PI / 2; g.add(staple);
+  // padlock: bevelled steel body, chrome shackle, brass keyhole plate, the keyhole cut in
+  const lock = new THREE.Group(); lock.position.set(0, H / 2 - 0.17, D / 2 + 0.035); g.add(lock);
+  const steel = phong("#5c5f68", 110, "#e8ecff");
+  const body = new THREE.Mesh(new THREE.ExtrudeGeometry(rrect(0.1, 0.09, 0.018), { depth: 0.03, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 4 }), steel); body.position.z = -0.015; body.castShadow = true; lock.add(body);
+  const chrome = phong("#b8bcc6", 140, "#ffffff");
+  const sh = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.0075, 12, 28, Math.PI), chrome); sh.position.set(0, 0.07, 0.0); lock.add(sh);
+  for (const sx of [-0.03, 0.03]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.0075, 0.0075, 0.03, 12), chrome); leg.position.set(sx, 0.055, 0); lock.add(leg); }
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.004, 24), brass); plate.rotation.x = Math.PI / 2; plate.position.set(0, -0.008, 0.023); lock.add(plate);
+  const kh = new THREE.Shape(); kh.absarc(0, 0.004, 0.0065, 0, Math.PI * 2, false); const kh2 = new THREE.Shape(); kh2.moveTo(-0.003, 0.002); kh2.lineTo(0.003, 0.002); kh2.lineTo(0.0045, -0.014); kh2.lineTo(-0.0045, -0.014);
+  for (const k of [kh, kh2]) { const m = new THREE.Mesh(new THREE.ShapeGeometry(k, 16), new THREE.MeshBasicMaterial({ color: 0x030303 })); m.position.set(0, -0.008, 0.0255); lock.add(m); }
+  // frost along the top edges
+  for (let i = 0; i < 70; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.002 + r() * 0.003, 4, 3), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.75, 0.85, 1.1) })); f.position.set((r() - 0.5) * W, H / 2 + 0.045 + r() * 0.004, D / 2 + 0.02 + (r() - 0.5) * 0.04); f.layers.set(NOINK); g.add(f); }
+  return { g, lock };
 }

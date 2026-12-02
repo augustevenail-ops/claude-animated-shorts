@@ -68,3 +68,36 @@ export const K: Record<string, Record<string, unknown>> = {
   SECOND: { torso: '#3d4a5e', style: 'jacket', inner: '#2a2f3a', shirt: '#e2ded4', sleeve: '#3d4a5e', legs: '#2a2f3a', shoes: '#1a1a1e', hair: 'crop', hairCol: '#4a3a2e', moustache: 'waxed' },
 };
 export const kv = (k: string, o: Record<string, unknown> = {}) => ({ ...K[k], ...o });
+
+// ---------------- crowd variety: every card in a shot is its own person ----------------
+// deterministic per index: palette, hair or hat, facial hair, build details. cls: poor (third class / crew),
+// mid (second class, quayside public), rich (first class).
+const HAIRC = ["#1c1714", "#3b2a20", "#5a3a26", "#7a5232", "#a0703a", "#c9a46a", "#6b6f78", "#b4b8c1", "#8a3a22"];
+const PAL = {
+  poor: { m: ["#5a4a3a", "#4a5040", "#3e4652", "#6b4b34", "#4c4033", "#5c5048", "#3a3a3e", "#6a5a3e"], w: ["#6a4a3e", "#4a4a5a", "#5a5a46", "#7a5a4a", "#3e4a5a", "#6a3e3a"], sk: ["#3a2a2a", "#2a3040", "#4a3a2a", "#34363f", "#3a4a3a"], sh: ["#5a4632", "#2f4a3e", "#6a3a32", "#4a4a52", "#7a6a4a", "#3a3a5a"] },
+  mid: { m: ["#3d4a5e", "#4a3e36", "#2e3440", "#5a5048", "#3a4436", "#46404a"], w: ["#cfc6b2", "#a8b4c4", "#c4a8a0", "#9aa890", "#b8a890", "#d8c8c0"], sk: ["#23305a", "#3a2a3a", "#2a3a2a", "#4a3a2a", "#3a3a4a"], sh: ["#5a4a6a", "#2f4a3e", "#6a4a3a"] },
+  rich: { m: ["#18171d", "#1c1d26", "#22202a", "#1a1e2a"], w: ["#e6dccb", "#c9b8d8", "#b8c8d8", "#d8b8b0", "#c8d4c0", "#7a2a3a", "#2e5a4a", "#3d5c8f"], sk: [], sh: [] },
+};
+export function variety(i: number, cls: "poor" | "mid" | "rich", sex?: "m" | "f" | "k") {
+  let s = (i + 1) * 7919 + (cls === "poor" ? 11 : cls === "mid" ? 23 : 37);
+  const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const pk = <X,>(a: X[]) => a[Math.floor(r() * a.length)];
+  const P = PAL[cls]; const who = sex ?? (r() < 0.12 ? "k" : r() < 0.5 ? "m" : "f");
+  const hairCol = pk(HAIRC);
+  if (who === "k") { const kt = pk(P.m.length ? P.m : PAL.poor.m); return { torso: kt, style: "kid", sleeve: kt, legs: pk(["#383a44", "#3a3028", "#2a2a34"]), legsLower: pk(["#cfcbc0", "#8a8478", "#cfcbc0"]), hair: r() < 0.6 ? "kidcap" : "crop", hairCol, hatCol: pk(["#4a4a52", "#5a4a3a", "#3a3a44"]), kid: true, shoes: "#2a2522" } as Record<string, unknown>; }
+  if (who === "m") {
+    const torso = pk(P.m), hats = cls === "rich" ? ["top", "top", "bowler", "crop", "boater"] : cls === "mid" ? ["bowler", "boater", "cap", "crop", "bowler"] : ["cap", "cap", "crop", "bald", "bowler"];
+    const h = pk(hats), o: Record<string, unknown> = { torso, style: cls === "rich" ? pk(["tail", "jacket"]) : pk(["jacket", "jacket", "double"]), inner: cls === "poor" ? pk(["#3a3330", "#4a4038", torso]) : torso, shirt: pk(["#d9d3c4", "#e8e4da", "#cfc8b8"]), sleeve: torso, legs: pk(cls === "rich" ? ["#18171d"] : ["#34363f", "#3a3530", "#2a2f3a", "#4a4036"]), shoes: "#2a2522", hairCol };
+    if (h === "bowler" || h === "boater") { o.hair = "crop"; o.hat = h; o.hatCol = h === "boater" ? pk(["#d8c08a", "#e2cfa0"]) : pk(["#1c1a1e", "#3a2e26", "#2a2a30"]); o.ribbon = pk(["#2a2f4a", "#5a1e24", "#1c1c1c"]); }
+    else { o.hair = h; o.hatCol = pk(["#5d5a52", "#4a4038", "#3a3a44", "#6a5a46", "#16151b"]); }
+    const fh = r(); if (fh < 0.25) o.moustache = pk(["walrus", "waxed", "big"]); else if (fh < 0.4) { o.beard = "full"; o.beardCol = hairCol; } else if (fh < 0.5) { o.beard = "goatee"; o.moustache = "waxed"; } else if (fh < 0.6) o.thickBrows = true;
+    if (o.moustache || o.beard) o.beardCol = hairCol;
+    if (cls === "poor" && r() < 0.35) o.neck = pk(["#7a3d30", "#3a4a6a", "#6a5a3a", "#8a7a5a"]);
+    if (cls === "rich") o.buttons = "#d9d6cf";
+    return o;
+  }
+  const torso = pk(P.w), o: Record<string, unknown> = { torso, style: cls === "rich" ? "gown" : "blouse", sleeve: torso, hairCol, shoes: "#2a2522" };
+  if (cls === "rich") { o.skirt = torso; o.legs = torso; o.sleeveLower = pk(["#f4f4f6", torso]); o.sash = pk(["#c9a25a", "#e8e4dc", undefined]); o.pearls = r() < 0.5; o.hair = "updo"; if (r() < 0.55) { o.hat = "ladyhat"; o.hatCol = pk(["#2a2430", "#e8e0d0", "#5a3a4a", "#3a4a5a"]); o.ribbon = pk(["#7a2a3a", "#c9a25a", "#2a4a3a"]); o.flower = pk(["#e6c6c0", "#f2efe8", "#c94a5a"]); } else o.feather = r() < 0.5; }
+  else { o.skirt = pk(P.sk.length ? P.sk : ["#23305a"]); o.legs = o.skirt; o.hair = pk(["bun", "bun", "updo"]); if (r() < 0.5) o.shawl = pk(P.sh); if (cls === "poor" && r() < 0.45) { o.hat = "scarf"; o.hatCol = pk(["#6a5a4a", "#4a3a3a", "#5a6a7a", "#8a6a4a", "#3a4a3a"]); } else if (cls === "mid" && r() < 0.5) { o.hat = "ladyhat"; o.hatCol = pk(["#3a3a44", "#6a4a3a", "#d8c8b0"]); o.ribbon = pk(["#7a2a3a", "#2a3a5a"]); } }
+  return o;
+}

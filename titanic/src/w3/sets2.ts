@@ -105,16 +105,22 @@ export function cutaway(parent: THREE.Object3D) {
       box(r, 1.6, 0.8, 0.7, M("#3f5a3a"), 2.4, 0.4, -4.8); box(r, 1.2, 1.2, 0.3, M("#e0d6c2"), 2.4, 1.6, -5.85);
       lamp(r, v3(0.5, 2.6, -3), [2.4, 1.6, 0.9], 1.6, 8, 1.4, 0.1);
     } else if (d.kind === "second") {
-      for (const x of [-2.8, 2.8]) { box(r, 1.0, 0.25, 2.0, M("#f0ece0"), x, 0.55, -4.6); box(r, 1.0, 0.25, 2.0, M("#f0ece0"), x, 1.75, -4.6); box(r, 1.1, 2.6, 0.08, M("#6a4a30"), x, 1.3, -3.58); }
-      box(r, 0.8, 0.9, 0.5, M("#6a4a30"), 0, 0.45, -5.6); lamp(r, v3(0, 2.6, -3), [2.2, 1.5, 0.8], 1.3, 8, 1.2, 0.09);
+      // three cramped cabins side by side: partitions, a bunk pair each, a washstand, one weak bulb each
+      for (const x of [-1.5, 1.5]) box(r, 0.12, 3, D, M("#cfc6b0"), x, 1.35, -D / 2);
+      for (const cx of [-3, 0, 3]) {
+        for (const yy of [0.45, 1.85]) { box(r, 2.1, 0.14, 0.85, M("#e6e0d0"), cx, yy, -5.5); box(r, 2.1, 0.05, 0.85, M("#7a6a5a"), cx, yy + 0.1, -5.5); }
+        box(r, 2.1, 0.4, 0.04, M("#6a5a46"), cx, 0.2, -5.07);
+        box(r, 0.5, 0.75, 0.4, M("#6a4a30"), cx + 1.05 * Math.sign(cx || 1), 0.38, -3.9); cyl(r, 0.13, 0.1, 0.08, M("#e8e6e0"), cx + 1.05 * Math.sign(cx || 1), 0.8, -3.9, 12);
+        lamp(r, v3(cx, 2.65, -3.4), [2.0, 1.35, 0.7], 0.55, 4, 0.7, 0.06);
+      }
     } else if (d.kind === "family") {
       for (const x of [-3, -1, 1, 3]) { box(r, 1.6, 0.2, 1.9, M("#e6e2d6"), x, 0.5, -4.7); box(r, 1.6, 0.2, 1.9, M("#e6e2d6"), x, 1.7, -4.7); }
       lamp(r, v3(0, 2.6, -2.5), [2.2, 1.5, 0.8], 1.2, 8, 1.1, 0.09);
     } else {
       // third class: steel-framed bunks, close together, a single bulb
       for (const x of [-3.6, -2.0, -0.4, 1.2, 2.8]) box(r, 1.45, 0.45, 0.04, M("#8a7a62"), x, 0.22, -3.95);
-      for (const x of [-3.6, -2.0, -0.4, 1.2, 2.8]) for (const yy of [0.45, 1.5]) { box(r, 1.45, 0.14, 1.9, M("#d9d2bf"), x, yy, -4.9); box(r, 1.45, 0.05, 1.9, M("#7a6a5a"), x, yy + 0.1, -4.9); }
-      for (const x of [-4.35, -2.75, -1.15, 0.45, 2.05, 3.55]) cyl(r, 0.03, 0.03, 2.0, M("#4a4a52"), x, 1.0, -3.95, 6);
+      for (const x of [-3.6, -2.0, -0.4, 1.2, 2.8]) for (const yy of [0.45, 1.85]) { box(r, 1.45, 0.14, 1.9, M("#d9d2bf"), x, yy, -4.9); box(r, 1.45, 0.05, 1.9, M("#7a6a5a"), x, yy + 0.1, -4.9); }
+      for (const x of [-4.35, -2.75, -1.15, 0.45, 2.05, 3.55]) cyl(r, 0.03, 0.03, 2.4, M("#4a4a52"), x, 1.2, -3.95, 6);
       lamp(r, v3(-0.6, 2.6, -2.6), [2.2, 1.45, 0.7], 1.4, 7, 1.0, 0.08);
     }
   }
@@ -153,7 +159,7 @@ export function bridgeSet(parent: THREE.Object3D) {
 }
 
 // ---------------- boiler room ----------------
-export function boilerRoom(parent: THREE.Object3D) {
+export function boilerRoom(parent: THREE.Object3D, o: { dim?: boolean } = {}) {
   const g = new THREE.Group(); parent.add(g);
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(30, 14), M("#ffffff", { map: canvasTex(256, 256, (c) => { c.fillStyle = "#3a3634"; c.fillRect(0, 0, 256, 256); c.strokeStyle = "#1e1c1c"; c.lineWidth = 3; for (let i = 0; i <= 4; i++) { c.beginPath(); c.moveTo(i * 64, 0); c.lineTo(i * 64, 256); c.stroke(); c.beginPath(); c.moveTo(0, i * 64); c.lineTo(256, i * 64); c.stroke(); } for (let i = 0; i < 600; i++) { c.fillStyle = "rgba(90,80,70,0.4)"; c.fillRect(Math.random() * 256, Math.random() * 256, 3, 1); } }, [8, 4]) }));
   fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; g.add(fl);
@@ -170,7 +176,19 @@ export function boilerRoom(parent: THREE.Object3D) {
   // coal heaps, shovels, overhead lamps in cages
   const coal = M("#1a1818", { flatShading: true });
   for (const [x, z, s] of [[-7.8, 1.4, 1.2], [2.8, 1.6, 1.4], [8, 1.2, 1.0]] as const) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), coal); c.scale.y = 0.4; c.position.set(x, 0.1, z); g.add(c); }
-  for (const x of [-9, -3, 3, 9]) { lamp(g, v3(x, 6.2, 1.2), [2.0, 1.5, 0.9], 0.9, 10, 1.2, 0.09); }
+  for (const x of o.dim ? [-9, 9] : [-9, -3, 3, 9]) { lamp(g, v3(x, 6.2, 1.2), [2.0, 1.5, 0.9], o.dim ? 0.45 : 0.9, 10, 1.2, 0.09); }
+  // gauges and valve wheels on each boiler face, overhead steam pipes, a ladder to the upper grating, a fan intake
+  const brass = M("#a8823a"), dark = M("#2a2622");
+  for (const x of [-10.5, -5.2, 0.1, 5.4, 10.7]) {
+    for (const dx of [-0.7, 0.7]) { const ga = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.06, 20), brass); ga.rotation.x = Math.PI / 2; ga.position.set(x + dx, 3.9, -1.05); g.add(ga); const face = new THREE.Mesh(new THREE.CircleGeometry(0.13, 20), M("#f0ead8")); face.position.set(x + dx, 3.9, -1.01); g.add(face); rod(g, v3(x + dx, 3.9, -1.0), v3(x + dx + 0.07, 3.98, -1.0), 0.008, dark); }
+    const vw = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 6, 18), M("#8a2a22")); vw.position.set(x + 1.6, 2.9, -1.0); g.add(vw);
+    rod(g, v3(x - 2.2, 5.3, -1.2), v3(x - 2.2, 5.3, 6), 0.11, M("#5a5450"));
+  }
+  rod(g, v3(-15, 6.6, 0.8), v3(15, 6.6, 0.8), 0.25, M("#4a4440")); rod(g, v3(-15, 6.9, 2.2), v3(15, 6.9, 2.2), 0.16, M("#6a5a4a"));
+  box(g, 30, 0.08, 1.6, M("#3a3634"), 0, 5.0, 5.4);
+  for (let y = 0.3; y < 5; y += 0.35) rod(g, v3(-6.6, y, 4.5), v3(-6.0, y, 4.5), 0.02, dark);
+  rod(g, v3(-6.6, 0, 4.5), v3(-6.6, 5, 4.5), 0.03, dark); rod(g, v3(-6.0, 0, 4.5), v3(-6.0, 5, 4.5), 0.03, dark);
+  for (let i = 0; i < 6; i++) { const sh = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.1, 0.3), M("#4a3a2a")); sh.position.set(-8 + i * 3.2, 0.5, 1.8 + (i % 2) * 0.6); sh.rotation.set(0.2, i, 0.35); g.add(sh); }
   return g;
 }
 

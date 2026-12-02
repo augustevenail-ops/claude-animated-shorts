@@ -1,16 +1,16 @@
-import { THREE, stage, finish, NIGHT_OUT, INTERIOR, G_NIGHT, G_WARM, sunFrom, lamp, lantern, box, planks, M, v3, puff, Stage } from "./env";
+import { THREE, stage, finish, NIGHT_OUT, INTERIOR, G_NIGHT, G_WARM, sunFrom, lamp, lantern, box, planks, M, v3, puff, Stage, NOINK } from "./env";
 import { figure, CAST, POSES, walk, variant, Pose, Look } from "./rig";
-import { card, kv } from "./cards";
+import { card, kv, variety } from "./cards";
 import { SHOTS2 } from "./shots2";
-import { nightSea, crowsNest, NEST, locker, bergAt, saloon, saloonTable, coupe } from "./sets";
+import { nightSea, crowsNest, NEST, locker, bergAt, saloon, saloonTable, coupe, lockerHQ } from "./sets";
 
 const camAt = (s: Stage, p: THREE.Vector3, l: THREE.Vector3, roll = 0) => { s.cam.position.copy(p); s.cam.lookAt(l); if (roll) s.cam.rotateZ(roll); s.cam.updateMatrixWorld(); };
 const place = (parent: THREE.Object3D, L: Look, P: Pose, x: number, y: number, z: number, yaw: number) => { const f = figure(L, P); f.position.set(x, y, z); f.rotation.y = yaw; parent.add(f); return f; };
 const LOOK1 = variant(CAST.SAILOR, { expr: "determine" }), LOOK2 = variant(CAST.SAILOR, { top: "#2e3446", scarf: "#c9b48a", hatCol: "#55433a", moustache: true, beardCol: "#4a3424", expr: "inquiet" });
 
-function nestScene(s: Stage, o: { bellRing?: number; lantern?: boolean } = {}) {
+function nestScene(s: Stage, o: { bellRing?: number; lantern?: boolean; locker?: boolean } = {}) {
   const env = nightSea(s);
-  const { g, bell } = crowsNest({ lantern: o.lantern });
+  const { g, bell } = crowsNest({ lantern: o.lantern, locker: o.locker });
   g.position.copy(NEST); s.scene.add(g);
   if (o.bellRing) bell.rotation.z = o.bellRing;
   sunFrom(s, v3(0.4, 1, 0.5), NEST, 12);
@@ -35,30 +35,32 @@ export const SHOTS: Record<string, (cv: HTMLCanvasElement, q: URLSearchParams) =
   },
   // ---- P13: back to the present, the binocular locker, padlocked ----
   P13: async (cv) => {
-    const s = stage(cv, NIGHT_OUT, 40);
-    const { nest } = nestScene(s, {});
-    const lk = new THREE.Vector3(-1.15 + 0.5, 0.16 + 0.03 * 0.72, -0.72);
-    const P = NEST.clone().add(lk);
-    const dir = v3(Math.sin(Math.PI / 2 - 0.45), 0, Math.cos(Math.PI / 2 - 0.45));
-    camAt(s, P.clone().addScaledVector(dir, 0.62).add(v3(0, 0.05, 0)), P.clone().add(v3(0, 0.02, 0)));
+    const s = stage(cv, NIGHT_OUT, 34);
+    const { env, nest } = nestScene(s, { locker: false, lantern: false } as never); void env;
+    const { g: lk } = lockerHQ(); lk.position.set(-1.15 + 0.5, 0.2, -0.72); lk.rotation.y = Math.PI / 2 - 0.45; nest.add(lk);
     nest.updateMatrixWorld(true);
-    const tint: [number, number, number] = [0.72, 0.78, 1.0];
-    await card(nest, { ...kv("SAILOR"), pose: "rail" }, v3(0.3, 0, 0.42), Math.PI / 2 - 0.15, s.cam, { tint });
-    await card(nest, { ...kv("SAILOR", { torso: "#2e3446", sleeve: "#2e3446", moustache: "walrus" }), pose: "hug" }, v3(0.25, 0, -0.05), Math.PI / 2 + 0.25, s.cam, { tint });
-    s.scene.add(new THREE.PointLight(new THREE.Color(1.2, 0.75, 0.35), 0.5, 2, 1.5).translateX(P.x + 0.3).translateY(P.y + 0.5).translateZ(P.z + 0.4));
-    finish(s, G_NIGHT, 0.62, 2.2);
+    const P = lk.localToWorld(v3(0, 0.0, 0.18)), side = lk.localToWorld(v3(0.32, 0.12, 0.62));
+    camAt(s, side, P.clone().add(v3(0, -0.01, 0)));
+    // lantern overhead-left: warm key with highlights on brass and steel; cold starlight rim from the right
+    const L = lk.localToWorld(v3(-0.5, 0.75, 0.45)); lantern(s.scene, L, 0.5, 3);
+    const key = new THREE.PointLight(new THREE.Color(1.5, 0.95, 0.5), 0.8, 3, 1.2); key.position.copy(L); s.scene.add(key);
+    const rim = new THREE.PointLight(new THREE.Color(0.35, 0.45, 0.9), 0.9, 3, 1.2); rim.position.copy(lk.localToWorld(v3(0.7, 0.4, -0.1))); s.scene.add(rim);
+    await card(nest, { ...kv("SAILOR"), pose: "rail" }, v3(0.3, 0, 0.42), Math.PI / 2 - 0.15, s.cam, { tint: [0.6, 0.66, 0.9] });
+    await card(nest, { ...kv("SAILOR", { torso: "#2e3446", sleeve: "#2e3446", moustache: "walrus" }), pose: "hug" }, v3(0.25, 0, -0.05), Math.PI / 2 + 0.25, s.cam, { tint: [0.6, 0.66, 0.9] });
+    finish(s, G_NIGHT, side.distanceTo(P), 3.2, { widthNear: 2.6, widthFar: 1.6 });
   },
   // ---- P14: over the lookout's shoulder: he strikes the bell, a dark mass ahead on the water ----
   P14: async (cv) => {
     const s = stage(cv, NIGHT_OUT, 50);
     const { nest } = nestScene(s, { bellRing: 0.3 });
-    const b = bergAt(NEST.x + 330, 14, 48, 32, 78); (b as THREE.Mesh).material = M("#323c5c", { flatShading: true }); s.scene.add(b);
-    const S = NEST.clone().add(v3(-0.35, 1.5, 0.62)), B = v3(NEST.x + 330, 12, 14), d = B.clone().sub(S).normalize(), side = v3(-d.z, 0, d.x).normalize();
+    const b = bergAt(NEST.x + 300, 14, 55, 36, 78); (b as THREE.Mesh).material = M("#8494c2", { flatShading: true, emissive: new THREE.Color(0.02, 0.03, 0.07) }); s.scene.add(b);
+    const foam = new THREE.Mesh(new THREE.RingGeometry(50, 64, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.6, 0.85), transparent: true, opacity: 0.5, depthWrite: false })); foam.position.set(NEST.x + 300, 0.2, 14); foam.layers.set(NOINK); void foam;
+    const S = NEST.clone().add(v3(-0.35, 1.5, 0.62)), B = v3(NEST.x + 300, 12, 14), d = B.clone().sub(S).normalize(), side = v3(-d.z, 0, d.x).normalize();
     const c = S.clone().addScaledVector(d, -2.6).addScaledVector(side, 0.7).add(v3(0, 0.45, 0));
     camAt(s, c, S.clone().addScaledVector(d, 30).add(v3(0, -0.6, 0)), 0.03);
     nest.updateMatrixWorld(true);
     await card(nest, { ...kv("SAILOR"), pose: "bell", expr: "crie" }, v3(-0.35, 0, 0.62), Math.PI / 2 - 0.3, s.cam, { tint: [0.72, 0.78, 1.0] });
-    finish(s, G_NIGHT, 330, 0.35);
+    finish(s, G_NIGHT, 300, 0.18);
   },
   DBG(cv, q) {
     const s = stage(cv, NIGHT_OUT, 40); const ns = nestScene(s);
@@ -83,7 +85,7 @@ export const SHOTS: Record<string, (cv: HTMLCanvasElement, q: URLSearchParams) =
       // seated guests only on the far side of each table (legs hidden by the floor and the cloth)
       const away = Math.atan2(x - c.x, z - c.z);
       for (const da of [-0.9, 0.9]) { const a = away + da; const p = v3(x + Math.sin(a) * 0.85, 0, z + Math.cos(a) * 0.85);
-        jobs.push(card(s.scene, { ...guests[k++ % guests.length], expr: (["neutre", "soulage"] as const)[k % 2], pose: k % 3 ? "stand" : "toast" }, p, Math.atan2(x - p.x, z - p.z), s.cam, { sink: 0.42, tint: W })); } });
+        jobs.push(card(s.scene, { ...variety(k++, "rich"), expr: (["neutre", "soulage"] as const)[k % 2], pose: k % 3 ? "stand" : "toast" }, p, Math.atan2(x - p.x, z - p.z), s.cam, { sink: 0.42, tint: W })); } });
     for (const [x, z, r] of [[-2.4, -3.2, 0.4], [6.4, 2.9, -2.2], [-7.6, 3.1, 2.6]] as const) jobs.push(card(s.scene, { torso: "#f2efe6", style: "jacket", inner: "#f2efe6", shirt: "#ffffff", sleeve: "#f2efe6", legs: "#1c1d26", shoes: "#151515", hair: "crop", hairCol: "#2a1c14" }, v3(x, 0, z), r, s.cam, { tint: W }));
     // hero: the couple standing at their table, raising their coupes to each other
     saloonTable(s.scene, 1.6, 2.6, false, 0.2);
