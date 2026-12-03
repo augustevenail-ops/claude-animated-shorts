@@ -37,10 +37,10 @@ for k, (pi, s) in enumerate(sents):
     report.append((k, pi, s, best)); print(f"{k:02d} {best[0]:.2f} extra={best[3]} | {best[1].strip()}", flush=True)
     os.replace(best[2], f"clips/final_{k:02d}.wav")
 json.dump([[k, pi, s, b[0], b[1]] for k, pi, s, b in report], open("report.json", "w"), ensure_ascii=False, indent=1)
-# assemble: 0.32 s between sentences, 0.62 s between paragraphs
+# assemble: 0.2 s between sentences, 0.4 s between paragraphs
 parts, prev = [], None
 for k, pi, s, b in report:
-    if prev is not None: parts.append(0.62 if pi != prev else 0.32)
+    if prev is not None: parts.append(0.4 if pi != prev else 0.2)
     parts.append(f"clips/final_{k:02d}.wav"); prev = pi
 lst = []
 for i, p in enumerate(parts):
