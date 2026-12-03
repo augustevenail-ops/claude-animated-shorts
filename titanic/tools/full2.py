@@ -43,7 +43,7 @@ S = [
  ("25", "w=P25", 64.18, 66.05, {"ped": [0, -3], "tilt": [0, -4], "ease": "in"}),
  ("E1", "w=E1", 66.05, 67.77, {}),
  ("E2", "w=E2", 67.77, 69.87, {}),
- ("E3", "w=E3", 69.87, 72.90, {}),
+ ("E3", "w=E3", 69.87, 72.45, {}),
 ]
 # ship-to-hologram shots: 3D query, schema query pair, schema keys, number of 3D frames, transition frames [a, b]
 HOLO = {

@@ -1,0 +1,14 @@
+{
+ "engine2": ["ship engine hum", 10, 400, 2],
+ "horn2": ["ship horn", 2, 25, 3],
+ "horn3": ["foghorn", 2, 25, 2],
+ "dockcrowd2": ["crowd cheering outdoor", 4, 60, 2],
+ "telegraph2": ["old bell ring mechanical", 0.5, 10, 2],
+ "groan2": ["metal creak", 2, 30, 3],
+ "groan3": ["ship creaking", 3, 60, 2],
+ "murmur2": ["crowd walla", 10, 200, 2],
+ "crack2": ["tree falling crack", 1, 10, 2],
+ "rumble2": ["low rumble", 3, 40, 2],
+ "sea2": ["sea waves", 20, 300, 2],
+ "ice": ["ice cracking", 1, 20, 2]
+}
