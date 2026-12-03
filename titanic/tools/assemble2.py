@@ -15,7 +15,8 @@ for d in ["06", "06c", "07g", "07s", "07t"]: seq += sorted(glob.glob(f"{G}/{d}/*
 assert len(seq) == 401, len(seq)
 seq += [seq[-1]]                                             # 13.40 s starts on frame 402
 for n, q, a, b, mv in full2.S:
-    fr = sorted(glob.glob(f"{G}/{n}/*.jpg")); assert len(fr) == full2.frames(a, b), (n, len(fr))
+    fr = sorted(glob.glob(f"{G}/{n}/*.jpg")); want = full2.frames(a, b); assert abs(len(fr) - want) <= 1, (n, len(fr))
+    fr = fr[:want] if len(fr) >= want else fr + [fr[-1]]   # the 0.2 s shift moves a rounding by one frame on some cuts
     if n == "13":
         last = Image.open(seq[-1]).convert("RGB")
         for k in range(10): p = f"fx2/x13_{k}.jpg"; Image.blend(last, Image.open(fr[k]).convert("RGB"), (k + 1) / 11).save(p, quality=94); fr[k] = p
