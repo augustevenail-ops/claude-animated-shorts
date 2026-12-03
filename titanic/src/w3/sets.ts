@@ -5,14 +5,14 @@ import { buildTitanic, HULL_H, DECK_BOAT, HALF, halfWidth } from "../ship";
 import { makeSea, makeSky, berg } from "../hook3d";
 
 /** night at sea: sky (stars, milky way), faceted reflecting sea, optional ship (bow toward +x, centre at x 0) */
-export function nightSea(s: Stage, opts: { ship?: boolean; seaTime?: number; lights?: number; spark?: number; trail?: number } = {}) {
+export function nightSea(s: Stage, opts: { ship?: boolean; seaTime?: number; lights?: number; spark?: number; trail?: number; calm?: number } = {}) {
   const dir = new THREE.Vector3(1, 0.05, 0).normalize();
   const sky = makeSky(s.cam.position, dir, 0.3, false); s.scene.add(sky);
   const sea = makeSea(s.cam); (sea.material as THREE.ShaderMaterial).uniforms.uTime.value = opts.seaTime ?? 3; s.scene.add(sea);
   // stars only in the sky, not smeared in the sea's reflection
   const stars: THREE.Object3D[] = []; sky.traverse((o) => { if ((o as THREE.Points).isPoints) stars.push(o); });
   const obr = sea.onBeforeRender.bind(sea);
-  sea.onBeforeRender = (...a: Parameters<THREE.Object3D["onBeforeRender"]>) => { stars.forEach((o) => (o.visible = false)); obr(...a); stars.forEach((o) => (o.visible = true)); }; (sea.material as THREE.ShaderMaterial).uniforms.uSpark.value = opts.spark ?? 0; (sea.material as THREE.ShaderMaterial).uniforms.uTrail.value = opts.trail ?? 0;
+  sea.onBeforeRender = (...a: Parameters<THREE.Object3D["onBeforeRender"]>) => { stars.forEach((o) => (o.visible = false)); obr(...a); stars.forEach((o) => (o.visible = true)); }; (sea.material as THREE.ShaderMaterial).uniforms.uSpark.value = opts.spark ?? 0; (sea.material as THREE.ShaderMaterial).uniforms.uTrail.value = opts.trail ?? 0; (sea.material as THREE.ShaderMaterial).uniforms.uCalm.value = opts.calm ?? 0;
   let ship: THREE.Group | null = null;
   if (opts.ship !== false) {
     ship = buildTitanic({ lights: opts.lights ?? 1 });

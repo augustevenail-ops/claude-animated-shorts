@@ -108,6 +108,8 @@ export function auto(look: Record<string, unknown>, t: number, ph: number): Ov {
     case "wheel": { const an = T * 5 + ph; o.armL = a(L0, 70 * S(an), 70 * Math.cos(an)); o.armR = a(R0, -70 * S(an), -70 * Math.cos(an)); o.lean = 4 * S(an); o.headRot = 4 * S(an); break; }
     case "rail": o.lean = 3 * S(T * 1.3 + ph); o.gaze = [14 * S(T * 0.9 + ph), 0]; o.headRot = 8 * S(T * 0.9 + ph); break;
     case "fall": o.armL = a(L0, 90 * S(T * 9 + ph), 90 * S(T * 8 + ph)); o.armR = a(R0, 90 * S(T * 8.5 + ph + 1), 90 * S(T * 9.4 + ph)); o.lean = 14 * S(T * 3 + ph); o.headRot = 15 * S(T * 4 + ph); break;
+    case "walk": { const st = 0.6 * S(T * 7 + ph); o.stride = st; o.lean = 2; o.headDY = -7 * Math.abs(st); o.armL = a(L0, 6 * st, -60 * Math.max(0, -st)); o.armR = a(R0, -6 * st, -60 * Math.max(0, st)); o.headRot = 3 * S(T * 1.2 + ph); break; }
+    case "scan": { o.headRot = 12 * S(T * 0.7 + ph); o.gaze = [16 * S(T * 0.7 + ph + 0.3), -2]; o.lean = 4 + 2 * S(T * 0.9 + ph); o.armR = a(R0, 8 * S(T * 0.7 + ph), 6 * S(T * 1.3 + ph)); o.talk = 0; break; }
     case "run": { const st = S(T * 11 + ph); o.stride = st; o.lean = 6; o.headDY = -16 * Math.abs(st); if (scared || shout) o.talk = 0.5 + 0.4 * Math.abs(S(T * 6 + ph)); break; }
     default:
       if (scared || shout) {

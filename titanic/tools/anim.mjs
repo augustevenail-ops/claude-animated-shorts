@@ -42,7 +42,7 @@ await p.evaluate(({ move, endCam }) => {
     }
     for (const [u, v0] of unis) u.value = v0 + t * (move.sea ?? 0.6);
     if (window.__actAll && move.act !== false) await window.__actAll(A.s.scene, t + (move.t0 ?? 0), c);
-    A.render();
+    A.render(); for (let i = 1; i < (move.rr ?? 1); i++) A.render();
   };
 }, { move, endCam });
 for (const f of (move.pick ?? Array.from({ length: move.frames ?? N }, (_, i) => i))) {

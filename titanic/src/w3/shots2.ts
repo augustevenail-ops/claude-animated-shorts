@@ -129,7 +129,11 @@ export const SHOTS2: Record<string, Shot> = {
     const { gangA, gangB } = nightDock(s.scene);
     const p = gangA.clone().lerp(gangB, 0.62);
     camAt(s, v3(1.6, 0.55, 13.5), v3(-1.6, 3.6, 3));
-    await card(s.scene, { ...kv("OFFICER", { capLow: true }), pose: "stand" }, p, 0.15, s.cam, { tint: T(0.72, 0.76, 0.95) });
+    // he walks down the gangway toward the quay (and toward us), ending where P12 picks him up
+    const p0 = gangA.clone().lerp(gangB, 0.3);
+    const m = (await card(s.scene, { ...kv("OFFICER", { capLow: true }), pose: "walk" }, p0, 0.15, s.cam, { tint: T(0.72, 0.76, 0.95) })) as THREE.Mesh;
+    const b0 = m.position.clone(), dv = p.clone().sub(p0);
+    (window as unknown as { __tick: (u: number, t: number) => void }).__tick = (u) => { const q = b0.clone().addScaledVector(dv, u); m.userData.x0 = q.x; m.userData.y0 = q.y; m.userData.z0 = q.z; };
     sunFrom(s, v3(4.6, 4.4, 0.5).sub(p).setY(3).normalize(), p, 14);
     finish(s, G_FLASH, 11, 0.9, {}, FINISH_FLASH);
   },

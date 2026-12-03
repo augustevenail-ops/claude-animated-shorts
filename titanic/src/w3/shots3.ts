@@ -147,7 +147,7 @@ export const SHOTS3: Record<string, Shot> = {
   // ---- PV: at the bow, water level: the stem cuts the black sea at full speed, a white bow wave ----
   PV: async (cv) => {
     const s = stage(cv, NIGHT_OUT, 50);
-    nightSea(s, { trail: 1 });
+    nightSea(s, { trail: 1, calm: 1 });
     const r = rnd(5); const foam = (o: number) => new THREE.MeshBasicMaterial({ color: new THREE.Color(0.85, 0.95, 1.15), transparent: true, opacity: o, depthWrite: false });
     // bow wave: two sheets of foam peeling off the stem and running aft along each side
     for (const side of [1, -1]) for (let i = 0; i < 60; i++) { const t = i / 60, x = HALF + 1 - t * 70, z = side * (1.5 + t * 14 + (r() - 0.5) * 2); const f = new THREE.Mesh(new THREE.CircleGeometry(1.4 + t * 2.5 + r(), 10).rotateX(-Math.PI / 2), foam(0.7 - t * 0.45)); f.position.set(x, 0.25, z); f.layers.set(NOINK); s.scene.add(f); }
@@ -258,7 +258,7 @@ export const SHOTS3: Record<string, Shot> = {
     await card(deck, { ...variety(1450, "mid", "m"), pose: "rail", expr: "peur" }, v3(-4.6, 0, -0.5), Math.PI / 2 + 1.2, s.cam, { tint: NT });
     for (let i = 0; i < 12; i++) await card(deck, { ...variety(1460 + i, pick(["poor", "mid"] as const, r)), pose: pick(["rail", "point", "help"], r), expr: pick(["peur", "crie", "inquiet"], r) }, v3(-9 + i * 1.6 + r() * 0.5, 0, -0.5 - r() * 0.8), 0.3, s.cam, { tint: NT });
     await card(deck, { ...variety(1451, "poor", "f"), pose: "point", expr: "crie" }, v3(-1.8, 0, -0.6), 1.2, s.cam, { tint: NT });
-    const foam = new THREE.Mesh(new THREE.RingGeometry(0.4, 3.0, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 0.7, 0.9), transparent: true, opacity: 0.25, depthWrite: false })); foam.position.set(0, 0.15, 3); foam.layers.set(NOINK); s.scene.add(foam);
+    const foam = new THREE.Mesh(new THREE.RingGeometry(0.4, 3.0, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 0.7, 0.9), transparent: true, opacity: 0.25, depthWrite: false })); void foam;
     finish(s, G_NIGHT, c.distanceTo(v3(0, by, 2.4)), 0.8);
   },
 

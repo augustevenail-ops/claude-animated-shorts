@@ -204,6 +204,8 @@ const POSE = {
   block: { L: [-58, -328], R: [250, -640] },
   hug: { L: [-24, -520], R: [36, -500] },
   tray: { L: [-58, -328], R: [160, -640] },
+  scan: { L: [-58, -328], R: [14, -842] },
+  walk: { L: [-62, -330], R: [62, -330] },
 };
 function figure(o) {
   const v = Object.assign({ view: 'front', pose: 'stand', expr: 'neutre', skinArms: false, kid: false }, o);
@@ -217,7 +219,7 @@ function figure(o) {
   if (v.style === 'tail' && v.view !== 'p') g += `<path d="M${-bw + 4},${HEM - 30} L${-bw + 10},${HEM + 170} L${-20},${HEM + 120} L-6,${HEM - 10} Z" fill="${v.torso}" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/><path d="M${bw - 4},${HEM - 30} L${bw - 10},${HEM + 170} L20,${HEM + 120} L6,${HEM - 10} Z" fill="${tone(v.torso, 0.8)}" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>`;
   // legs and shoes
   const st = v.stride ?? null, sv = v.view === 'p';
-  const legs = v.pose === 'run' && st !== null
+  const legs = (v.pose === 'run' || v.pose === 'walk') && st !== null
     ? (sv ? [[-6, HEM + 10, -120 * st, ANK - 50 * Math.max(0, -st)], [10, HEM + 10, 120 * st, ANK - 50 * Math.max(0, st)]]
           : [[-30, HEM + 10, -42 - 10 * st, ANK - 95 * Math.max(0, st)], [30, HEM + 10, 42 - 10 * st, ANK - 95 * Math.max(0, -st)]])
     : v.pose === 'run'
@@ -292,6 +294,10 @@ function figure(o) {
   g += hairOver(v.view === 'q' ? 'q' : v.view === 'p' ? 'p' : v.view, v);
   g += face(v.view === 'q' ? 'q' : v.view === 'p' ? 'p' : v.view, v.expr, v, 'brows');
   g += `</g>`;
+  // lookout shading his eyes: forearm across the cheek, flat hand over the brow like a visor (drawn over the head)
+  if (v.pose === 'scan' && v.view !== 'back') { const [hx2, hy2] = armR, ex2 = hx2 + 200, ey2 = hy2 + 40;
+    g += tube(ex2, ey2, hx2 + 10, hy2 + 8, sl, 26, 7, slL ? 0.55 : null, slL);
+    g += `<ellipse cx="${hx2}" cy="${hy2}" rx="56" ry="18" transform="rotate(-8 ${hx2} ${hy2})" fill="#e4e5e9" stroke="${INK}" stroke-width="7"/>`; }
   if (v.lean) g = `<g transform="rotate(${v.lean} 0 ${ANK})">${g}</g>`;
   return g;
 }

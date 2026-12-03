@@ -135,14 +135,14 @@ export function makeSea(cam: THREE.PerspectiveCamera) {
     uniforms: {
       color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, uTime: { value: 0 },
       deep: { value: untone("#0d2280") }, mid: { value: untone("#18389c") }, light: { value: untone("#2c5ac4") }, crest: { value: untone("#cfe2ff") },
-      horizon: { value: untone("#21388e") }, camPos: { value: cam.position }, uSpark: { value: 1 }, uTrail: { value: 1 },
+      horizon: { value: untone("#21388e") }, camPos: { value: cam.position }, uSpark: { value: 1 }, uTrail: { value: 1 }, uCalm: { value: 0 },
     },
     vertexShader: /* glsl */ `
       uniform mat4 textureMatrix; varying vec4 vUvR; varying vec3 vW;
       void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vUvR = textureMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
-      uniform sampler2D tDiffuse; uniform float uSpark, uTrail; uniform vec3 deep, mid, light, crest, horizon, camPos; varying vec4 vUvR; varying vec3 vW;
+      uniform sampler2D tDiffuse; uniform float uSpark, uTrail, uCalm; uniform vec3 deep, mid, light, crest, horizon, camPos; varying vec4 vUvR; varying vec3 vW;
       ${WAVES}
       vec3 facetN(vec2 p, float s, float amp){
         vec2 q = p / s, c = floor(q), f = fract(q);
@@ -163,7 +163,7 @@ export function makeSea(cam: THREE.PerspectiveCamera) {
         vec3 n0 = mix(nf, nf2, smoothstep(40.0, 160.0, dist));
         vec3 n1 = mix(n0, nf3, smoothstep(120.0, 380.0, dist));
         vec3 n = normalize(mix(n1, ns, smoothstep(400.0, 1300.0, dist)));
-        vec3 nR = normalize(mix(vec3(0.0, 1.0, 0.0), normalize(mix(ns, n1, 0.06)), 0.4)); // reflection bends with the smooth swell, not the facets
+        vec3 nR = normalize(mix(vec3(0.0, 1.0, 0.0), normalize(mix(ns, n1, 0.06 * (1.0 - uCalm))), 0.4 * (1.0 - 0.94 * uCalm))); // reflection bends with the smooth swell, not the facets
         float tone = dot(n, normalize(vec3(-0.35, 1.0, 0.55)));
         vec3 base = mix(deep, mid, smoothstep(0.93, 0.975, tone));
         base = mix(base, light, smoothstep(0.982, 0.997, tone));
@@ -181,11 +181,11 @@ export function makeSea(cam: THREE.PerspectiveCamera) {
         // light trails: the lit windows smeared down the swell, broken by the waves
         vec3 trail = vec3(0.0);
         for (int i = -8; i <= 8; i++) {
-          float fi = float(i); vec4 u2 = uv; u2.y += fi * 0.013 * uv.w;
-          u2.x += sin(p.y * 0.9 + fi * 1.7 + uTime * 2.2) * 0.0012 * uv.w;
+          float fi = float(i); vec4 u2 = uv; u2.y += fi * mix(0.013, 0.0045, uCalm) * uv.w;
+          u2.x += sin(p.y * 0.9 + fi * 1.7 + uTime * 2.2) * 0.0012 * uv.w * (1.0 - uCalm);
           trail += max(texture2DProj(tDiffuse, u2).rgb - vec3(0.5), 0.0) * (1.0 - abs(fi) / 9.0);
         }
-        col += uTrail * trail * 0.3 * (0.55 + 0.9 * vnoise(p * 0.5 + uTime));
+        col += uTrail * trail * 0.3 * mix(0.55 + 0.9 * vnoise(p * 0.5 + uTime), 1.0, uCalm);
         float h = seaH(p);
         float foam = smoothstep(0.37, 0.45, h + 0.2 * (vnoise(p * 1.6) - 0.5)) * (1.0 - smoothstep(40.0, 240.0, dist));
         col = mix(col, crest, foam * 0.14);

@@ -1,4 +1,4 @@
-import { THREE, stage, finish, NIGHT_OUT, INTERIOR, G_NIGHT, G_WARM, sunFrom, lamp, lantern, box, planks, M, v3, puff, Stage, NOINK, canvasTex, glowSprite } from "./env";
+import { THREE, stage, finish, NIGHT_OUT, INTERIOR, G_NIGHT, G_WARM, G_FLASH, FINISH_FLASH, sunFrom, lamp, lantern, box, planks, M, v3, puff, Stage, NOINK, canvasTex, glowSprite } from "./env";
 import { figure, CAST, POSES, walk, variant, Pose, Look } from "./rig";
 import { card, kv, variety } from "./cards";
 import { SHOTS2 } from "./shots2";
@@ -32,13 +32,17 @@ export const SHOTS: Record<string, (cv: HTMLCanvasElement, q: URLSearchParams) =
     camAt(s, v3(0, 0, 3), v3(0, 0, 0)); s.renderer.render(s.scene, s.cam);
   },
   // ---- P10: lookout POV, nothing ahead but black ----
-  P10(cv) {
-    const s = stage(cv, NIGHT_OUT, 62);
-    nestScene(s);
-    const eye = NEST.clone().add(v3(0.82, 1.7, -0.2));
-    puff(s.scene, eye.clone().add(v3(0.35, -0.16, 0.08)), v3(1, 0.1, 0.15), 0.14, 5, [0.12, 0.14, 0.2]);
-    camAt(s, eye, eye.clone().add(v3(10, -4.8, 0.3)));
-    finish(s, G_NIGHT, 40, 0.8);
+  P10: async (cv) => {
+    const s = stage(cv, NIGHT_OUT, 40);
+    const { nest } = nestScene(s, { lantern: true });
+    const face = NEST.clone().add(v3(0.3, 1.55, 0.12));
+    camAt(s, NEST.clone().add(v3(2.7, 1.05, 1.1)), face.clone().add(v3(0, 0.05, -0.05)));
+    nest.updateMatrixWorld(true);
+    const tint: [number, number, number] = [0.72, 0.78, 1.0];
+    await card(nest, { ...kv("SAILOR", { neck: "#8a3a34" }), pose: "scan", expr: "determine" }, v3(0.3, 0, 0.12), Math.PI / 2, s.cam, { tint });
+    await card(nest, { ...kv("SAILOR", { torso: "#2e3446", sleeve: "#2e3446", hatCol: "#3a2f2a", moustache: "walrus", hairCol: "#4a3424" }), pose: "hug", expr: "inquiet" }, v3(-0.35, 0, -0.55), Math.PI / 2 + 0.3, s.cam, { tint });
+    puff(s.scene, face.clone().add(v3(0.3, -0.05, 0.02)), v3(1, 0.15, 0.2), 0.2, 6);
+    finish(s, G_NIGHT, 2.6, 0.9);
   },
   // ---- P13: back to the present, the binocular locker, padlocked ----
   P13: async (cv, q) => {
@@ -67,7 +71,7 @@ export const SHOTS: Record<string, (cv: HTMLCanvasElement, q: URLSearchParams) =
       await card(nest, { ...kv("SAILOR"), pose: "rail" }, v3(0.3, 0, 0.42), Math.PI / 2 - 0.15, s.cam, { tint: [0.6, 0.66, 0.9] });
       await card(nest, { ...kv("SAILOR", { torso: "#2e3446", sleeve: "#2e3446", moustache: "walrus" }), pose: "hug" }, v3(0.25, 0, -0.05), Math.PI / 2 + 0.25, s.cam, { tint: [0.6, 0.66, 0.9] });
     }
-    finish(s, G_NIGHT, tr ? 0.2 : side.distanceTo(P), tr ? 2.2 : 3.2, { widthNear: tr ? 3.2 : 2.6, widthFar: 1.6 });
+    finish(s, G_FLASH, tr ? 0.2 : side.distanceTo(P), tr ? 2.2 : 3.2, { widthNear: tr ? 3.2 : 2.6, widthFar: 1.6 }, FINISH_FLASH);
   },
   // ---- P14: over the lookout's shoulder: he strikes the bell, a dark mass ahead on the water ----
   P14: async (cv) => {

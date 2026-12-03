@@ -24,5 +24,5 @@ for n, q, a, b, mv in full2.S:
         for k in range(8): p = f"fx2/xe4_{k}.jpg"; Image.blend(last, Image.open(fr[k]).convert("RGB"), (k + 1) / 9).save(p, quality=94); fr[k] = p
         for k in range(22): i = len(fr) - 22 + k; p = f"fx2/fe4_{k}.jpg"; im = Image.open(fr[i]).convert("RGB"); Image.blend(im, Image.new("RGB", im.size), (k + 1) / 22).save(p, quality=94); fr[i] = p
     seq += fr
-print(len(seq)); assert len(seq) == 2265
+print(len(seq)); assert len(seq) == 2271
 for i, p in enumerate(seq): os.symlink(os.path.abspath(p), f"{out}/{i:04d}.jpg")
