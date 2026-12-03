@@ -3,6 +3,7 @@ import { figure, CAST, POSES, walk, variant, Pose, Look } from "./rig";
 import { card, kv, variety } from "./cards";
 import { SHOTS2 } from "./shots2";
 import { SHOTS3 } from "./shots3";
+import { SHOTS4 } from "./shots4";
 import { bergAtHQ, growlers, bergHQ } from "./ice";
 import { nightSea, crowsNest, NEST, locker, bergAt, saloon, saloonTable, coupe, lockerHQ, rug, palm, flowers } from "./sets";
 
@@ -22,6 +23,7 @@ function nestScene(s: Stage, o: { bellRing?: number; lantern?: boolean; locker?:
 export const SHOTS: Record<string, (cv: HTMLCanvasElement, q: URLSearchParams) => void | Promise<void>> = {
   ...SHOTS2,
   ...SHOTS3,
+  ...SHOTS4,
   FACE(cv) {
     const s = stage(cv, NIGHT_OUT, 30); const f = figure(CAST.MAN, {}); const head = f.J.skull as THREE.Mesh;
     const pl = new THREE.Mesh(new THREE.PlaneGeometry(2, 1), new THREE.MeshBasicMaterial({ map: (head.material as THREE.MeshLambertMaterial).map })); s.scene.add(pl); s.scene.background = new THREE.Color("#f0f");

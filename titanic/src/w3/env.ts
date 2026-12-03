@@ -43,6 +43,15 @@ export function sunFrom(s: Stage, dir: THREE.Vector3, target: THREE.Vector3, spa
   s.sun.shadow.bias = -0.0004; s.sun.shadow.normalBias = 0.02;
 }
 export function finish(s: Stage, grade: GradeParams, focus: number, blur = 1, ink = {}, fin: FinishParams = FINISH_NIGHT) {
+  // look 2: richer contrast and colour (deeper shadows, brighter highlights, cooler shadows / warmer lights), more depth blur, more glow
+  const look = new URLSearchParams(location.search).get("look");
+  if (look === "2" || look === "3") {
+    // 2: deep contrast, rich colour, strong glow and depth blur. 3: same plus a cinematic split (teal shadows, amber lights)
+    const k = grade.ky.map((v, i) => i === 0 ? v * 0.45 : i < 3 ? v * 0.7 : i === 3 ? v * 0.96 : i < 6 ? v + (1 - v) * 0.35 : v);
+    const sp = look === "3" ? 0.035 : 0.012;
+    grade = { ...grade, ky: k, sat: [grade.sat[0] * 1.2, grade.sat[1] * 1.3, grade.sat[2] * 1.15], tintS: [grade.tintS[0] + sp, grade.tintS[1] - sp * 0.6], tintH: [grade.tintH[0] - sp, grade.tintH[1] + sp * 0.8], vig: [grade.vig[0] + 0.15, grade.vig[1] - 0.05] };
+    blur *= 1.8; (window as unknown as { __BLOOM: number }).__BLOOM = 1.9;
+  }
   const { render, composer } = compose(s.renderer, s.scene, s.cam, grade, focus, blur, { fadeNear: 200, fadeFar: 900, ...ink }, fin, 0.3);
   (window as unknown as { __A: unknown }).__A = { s, render, composer, focus };
   render();

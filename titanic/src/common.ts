@@ -78,7 +78,7 @@ export function compose(renderer: THREE.WebGLRenderer, scene: THREE.Scene, cam: 
   composer.addPass(new EffectPass(cam, lens.pre));
   composer.addPass(new EffectPass(cam, lens.main));
   // bloom: a tight core plus a wide soft halation so practical lights read as glowing in the night air
-  const bloom = new BloomEffect({ blendFunction: BlendFunction.ADD, intensity: 0.85, luminanceThreshold: 0.9, luminanceSmoothing: 0.25, mipmapBlur: true, levels: 8, radius: 0.72 });
+  const bloom = new BloomEffect({ blendFunction: BlendFunction.ADD, intensity: 0.85 * ((globalThis as unknown as { __BLOOM?: number }).__BLOOM ?? 1), luminanceThreshold: 0.9, luminanceSmoothing: 0.25, mipmapBlur: true, levels: 8, radius: 0.72 });
   const g = new GradeEffect(grade, 1);
   composer.addPass(new EffectPass(cam, bloom, new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }), g));
   const fin = new FinishEffect(finish); fin.time = time;

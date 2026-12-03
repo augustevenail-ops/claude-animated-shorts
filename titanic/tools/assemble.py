@@ -3,12 +3,16 @@ from PIL import Image, ImageDraw, ImageFilter, ImageChops
 A = "ti/anim"; out = "seq15"; shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
 seq = []
 hook = sorted(glob.glob(f"{A}/01/*.jpg")); assert len(hook) == 99
-seq += hook
-# rewind: the hook runs backwards fast, tape glitches, a flash into daylight
-idx = list(range(98, -1, -7))[:15]
+# plan 1 shortened to 2.46 s: the whole drone move, sped up to 74 frames, then the new P01x shot
+hook = [hook[round(i * 98 / 73)] for i in range(74)]
+p01x = sorted(glob.glob(f"{A}/01x/*.jpg")); assert len(p01x) == 25
+seq += hook + p01x
+# rewind runs back through P01x and then the drone
+back = (hook + p01x)[::-1]
+idx = [round(i * (len(back) - 1) / 14) for i in range(15)]
 os.makedirs("rew", exist_ok=True)
 for k, i in enumerate(idx):
-    im = Image.open(hook[i]).convert("RGB")
+    im = Image.open(back[i]).convert("RGB")
     w, h = im.size; d = ImageDraw.Draw(im)
     # tape tracking bands: horizontal slices shifted sideways
     for b in range(4):
@@ -27,6 +31,6 @@ for k, f in enumerate(p03):
     if k < 4:
         im = Image.blend(Image.open(f).convert("RGB"), Image.new("RGB", (1080, 1920), (255, 255, 255)), (4 - k) / 5); f = f"rew/w{k}.jpg"; im.save(f, quality=94)
     seq.append(f)
-for d in ["04", "05", "06", "06c", "07", "08"]: seq += sorted(glob.glob(f"{A}/{d}/*.jpg"))
+for d in ["04", "05", "06", "06c", "07g", "07s", "07t", "08"]: seq += sorted(glob.glob(f"{A}/{d}/*.jpg"))
 print(len(seq))
 for i, p in enumerate(seq): os.symlink(os.path.abspath(p), f"{out}/{i:04d}.jpg")

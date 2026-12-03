@@ -6,6 +6,7 @@ import { nightSea } from "./sets";
 import { hullWall, bridgeSet, boatDeck } from "./sets2";
 import { buildTitanic, HULL_H, HALF } from "../ship";
 import { lifeboat } from "../hook3d";
+import { mapPlane } from "./shots4";
 
 type Shot = (cv: HTMLCanvasElement, q: URLSearchParams) => void | Promise<void>;
 const camAt = (s: Stage, p: THREE.Vector3, l: THREE.Vector3, roll = 0) => { s.cam.position.copy(p); s.cam.lookAt(l); if (roll) s.cam.rotateZ(roll); s.cam.updateMatrixWorld(); };
@@ -105,9 +106,7 @@ export const SHOTS3: Record<string, Shot> = {
   // ---- PM: the route map again; five ships ping their warnings; the ice zone lies across the route ahead ----
   PM: async (cv) => {
     const s = stage(cv, NIGHT_OUT, 44); s.scene.background = new THREE.Color("#02040e"); s.scene.fog = null;
-    const im = await new THREE.ImageLoader().loadAsync("../style2/frames/P04.png");
-    const t = canvasTex(im.width, im.height, (c) => { c.drawImage(im, 0, 0); c.fillStyle = "#060b22"; c.fillRect(0, 0, 1000, 170); c.drawImage(im, 300, 880, 480, 400, 890, 880, 480, 400); c.drawImage(im, 900, 2632, 440, 380, 380, 2632, 440, 380); }); // only the essentials: no Queenstown tag, no ship names
-    const map = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 19.2), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.0, 1.0, 1.05) })); map.rotation.x = -Math.PI / 2; map.layers.set(NOINK); s.scene.add(map);
+    s.scene.add(mapPlane({ tags: [[200, 1300, "", 200, 1300]] }));
     const P = (px: number, py: number) => v3(px / 100 - 5.4, 0, py / 100 - 9.6);
     const ship = buildTitanic({ lights: 1 }); { const rm: THREE.Object3D[] = []; ship.traverse((o) => { if ((o as THREE.Light).isLight || (o as THREE.Sprite).isSprite) rm.push(o); }); rm.forEach((o) => o.parent!.remove(o)); }
     ship.scale.setScalar(0.0045); const at = P(470, 990), next = P(400, 1080);
