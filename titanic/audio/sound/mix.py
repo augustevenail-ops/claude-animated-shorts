@@ -172,6 +172,9 @@ def level(x, ratio=0.6, win=1.5, lo=-8, hi=12):
     g = np.convolve(g, np.ones(int(0.6 * SR)) / int(0.6 * SR), "same"); return x * db(g)[:, None]
 mus = level(mus); amb = level(amb, 0.5)
 hk = np.zeros(L); hk[:int(3.15 * SR)] = 4; hk[int(2.4 * SR):int(3.15 * SR)] = 1.2; hk = np.convolve(hk, np.ones(int(0.15 * SR)) / int(0.15 * SR), "same"); mus = mus * db(hk)[:, None]
+z2 = np.zeros(L)
+for t0, t1, g in [(13.4, 23.71, 3), (23.71, 29.45, 4.5), (29.45, 30.3, -1.5)]: z2[int(t0 * SR):int(t1 * SR)] = g
+z2 = np.convolve(z2, np.ones(int(0.3 * SR)) / int(0.3 * SR), "same"); mus = mus * db(z2)[:, None]
 duck[:int(3.1 * SR)] = np.maximum(duck[:int(3.1 * SR)], db(-4))
 mix_bg = mus * duck[:, None] + sfx * (0.6 + 0.4 * duck[:, None]) + amb * duck[:, None]
 # underwater: everything but the voice goes muffled from 69.87
