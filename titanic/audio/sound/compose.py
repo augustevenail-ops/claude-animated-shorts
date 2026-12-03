@@ -16,8 +16,8 @@ def voic(c, o=3): r = CH[c]; return [m(r[0] + str(o)), m(r[1] + str(o + (N[r[1]]
 for ch in PROG: cc(ch, 0, 11, 100); cc(ch, 0, 7, 100); cc(ch, 0, 91, 70)
 
 # A. hook 0–3.2: low drone swelling, a hit on "Ils se trompaient" (2.46)
-chord(PAD, 0.0, 3.2, [m("D2"), m("A2"), m("D3")], 70); ramp(PAD, 0, 2.4, 40, 100)
-chord(STR, 0.0, 3.2, [m("D2"), m("A2"), m("F3")], 60); ramp(STR, 0, 2.4, 35, 95)
+chord(PAD, 0.0, 3.2, [m("D2"), m("A2"), m("D3")], 70); ramp(PAD, 0, 2.4, 85, 112)
+chord(STR, 0.0, 3.2, [m("D2"), m("A2"), m("F3")], 80); note(TIMP, 0.0, 0.8, m("D2"), 70); note(BASS, 0.0, 2.4, m("D1"), 85); ramp(STR, 0, 2.4, 80, 110)
 note(TIMP, 2.46, 1.5, m("D2"), 127); chord(BRASS, 2.46, 0.7, [m("D2"), m("A2"), m("D3"), m("F3")], 120); chord(BASS, 2.46, 0.75, [m("D1"), m("D2")], 120)
 ramp(STR, 2.5, 3.2, 95, 10); ramp(PAD, 2.5, 3.2, 100, 0)
 # B. 3.8–13.37: the voyage theme, piano over warm strings. 8 chords of 1.2 s
@@ -51,18 +51,20 @@ ramp(STR, 23.71, 30.2, 40, 115, n=40)
 t = 27.31
 while t < 30.2: note(TIMP, t, 0.3, m("A1"), 70 + int(18 * (t - 27.31))); t += 0.5 if t < 28.55 else 0.25
 chord(BRASS, 28.55, 1.7, [m("A2"), m("E3"), m("A3"), m("Db4")], 100); ramp(BRASS, 28.55, 30.2, 30, 120)
-for ch in (STR, STAC, BRASS, BASS, TIMP, TREM, PIZZ): cc(ch, 30.24, 11, 0); ev.append((30.24, "panic", ch, 0, 0))
+note(TIMP, 30.3, 1.2, m("D2"), 112)
+for ch in (STAC, BRASS): ramp(ch, 30.15, 30.7, 120, 0, n=8)
 # E. 30.3–35.5: the iceberg is sighted: a high thread, a quickening pulse, a swell that stops before the impact
-for ch in (STR, TREM, BASS, PIZZ, TIMP, BRASS, HORN, CHOIR, STAC, CELLO): cc(ch, 30.29, 11, 100)
-note(TREM, 30.3, 5.2, m("A5"), 55); note(TREM, 30.3, 5.2, m("Bb5"), 40); cc(TREM, 30.3, 11, 50); ramp(TREM, 31.7, 35.45, 50, 120)
-note(BASS, 30.3, 5.2, m("D1"), 85)
+for ch in (TREM, BASS, PIZZ, TIMP, HORN, CHOIR, CELLO): cc(ch, 30.29, 11, 100)
+ramp(STR, 30.2, 30.9, 115, 70, n=8)
+note(TREM, 30.3, 5.5, m("A5"), 55); note(TREM, 30.3, 5.5, m("Bb5"), 40); cc(TREM, 30.3, 11, 50); ramp(TREM, 31.7, 35.45, 50, 120)
+note(BASS, 30.3, 5.5, m("D1"), 85)
 t, step = 31.0, 0.75
-while t < 35.3: note(PIZZ, t, 0.15, m("D2"), 90); note(TIMP, t, 0.3, m("D2"), 75); t += step; step = max(0.28, step * 0.9)
-chord(STR, 33.1, 2.4, [m("D3"), m("Eb3"), m("A3"), m("Bb3"), m("D4")], 80); cc(STR, 33.1, 11, 30); ramp(STR, 33.1, 35.45, 30, 127)
-for ch in (STR, TREM, BASS, PIZZ, TIMP): cc(ch, 35.48, 11, 0); ev.append((35.48, "panic", ch, 0, 0))
+while t < 35.6: note(PIZZ, t, 0.15, m("D2"), 90); note(TIMP, t, 0.3, m("D2"), 75); t += step; step = max(0.28, step * 0.9)
+chord(STR, 33.1, 2.7, [m("D3"), m("Eb3"), m("A3"), m("Bb3"), m("D4")], 85); ramp(STR, 33.1, 35.7, 70, 127); chord(BRASS, 34.0, 1.75, [m("D3"), m("Eb3"), m("A3")], 90); cc(BRASS, 34.0, 11, 40); ramp(BRASS, 34.0, 35.7, 40, 120); chord(CHOIR, 34.62, 1.13, [m("D4"), m("Eb4"), m("A4")], 90); cc(CHOIR, 34.6, 11, 60); ramp(CHOIR, 34.62, 35.7, 60, 120)
+
 # F. impact 35.75, then the water in the hull and the locked third class: dark, slow, a mourning horn
-for ch in (STR, TREM, BASS, TIMP, HORN, CELLO, BRASS): cc(ch, 35.7, 11, 100)
-note(TIMP, 35.75, 2.0, m("D2"), 127); chord(BRASS, 35.75, 1.2, [m("D2"), m("A2"), m("D3")], 127); chord(BASS, 35.75, 2.0, [m("D1"), m("D2")], 127)
+for ch in (STR, TREM, BASS, TIMP, HORN, CELLO, BRASS, CHOIR): cc(ch, 35.74, 11, 110)
+note(TIMP, 35.75, 2.0, m("D2"), 127); note(TIMP, 35.75, 2.0, m("A1"), 127); chord(BRASS, 35.75, 1.4, [m("D2"), m("A2"), m("D3"), m("F3")], 127); chord(STR, 35.75, 1.6, [m("D2"), m("D3"), m("A3"), m("D4")], 120); chord(CHOIR, 35.75, 1.4, [m("D4"), m("F4"), m("A4")], 110); ramp(STR, 36.0, 37.2, 110, 70); ramp(CHOIR, 36.0, 37.0, 110, 0); chord(BASS, 35.75, 2.0, [m("D1"), m("D2")], 127)
 ramp(BRASS, 35.8, 37.0, 127, 0)
 line = [(37.0, "D2"), (39.0, "C2"), (41.0, "Bb1"), (43.0, "A1")]
 for t0, p in line: note(BASS, t0, 2.0, m(p), 85); note(CELLO, t0, 2.0, m(p) + 12, 70)
@@ -89,9 +91,9 @@ for i, c in enumerate(prog):
 cc(STAC, 55.9, 11, 70); ramp(STAC, 56.0, 66.0, 70, 120)
 for p, t0, d in [("D4", 60.13, 1.0), ("F4", 61.13, 1.0), ("A4", 62.12, 1.0), ("Bb4", 63.12, 1.0), ("A4", 64.18, 1.8)]: note(HORN, t0, d, m(p), 100); note(BRASS, t0, d, m(p) - 12, 85)
 # I. 66.05–69.87: the break: a held breath, the crack (67.05), the stern goes down
-for ch in (STR, CHOIR, STAC, TIMP, BRASS, HORN, BASS): cc(ch, 66.0, 11, 0); ev.append((66.0, "panic", ch, 0, 0))
+for ch in (STAC, HORN): ramp(ch, 65.9, 66.3, 120, 0, n=6)
 for ch in (STR, CHOIR, TIMP, BRASS, BASS, TREM): cc(ch, 66.04, 11, 100)
-note(TREM, 66.05, 1.0, m("D5"), 60); note(TREM, 66.05, 1.0, m("Eb5"), 50)
+note(TREM, 66.05, 1.0, m("D5"), 60); note(TREM, 66.05, 1.0, m("Eb5"), 50); chord(STR, 66.0, 1.1, [m("D2"), m("A2"), m("D3")], 85); note(BASS, 66.0, 1.1, m("D1"), 90); ramp(STR, 66.0, 67.0, 80, 115)
 note(TIMP, 67.05, 2.0, m("D2"), 127); chord(BRASS, 67.05, 1.5, [m("D2"), m("A2"), m("D3"), m("F3")], 127); chord(BASS, 67.05, 2.8, [m("D1"), m("D2")], 120)
 chord(CHOIR, 67.05, 2.8, [m("D4"), m("F4"), m("A4"), m("D5")], 100); chord(STR, 67.05, 2.8, [m("D3"), m("A3"), m("D4"), m("F4")], 100)
 for i, p in enumerate(["D5", "C5", "Bb4", "A4", "G4", "F4", "E4", "D4"]): note(STR, 67.77 + 0.26 * i, 0.3, m(p) + 12, 90)

@@ -34,6 +34,9 @@ def tone(f, d, dec=8.0, harm=((1, 1),), att=0.003):
     t = np.arange(int(d * SR)) / SR; y = sum(a * np.sin(2 * np.pi * f * h * t) for h, a in harm) * np.exp(-dec * t)
     y[:int(att * SR)] *= np.linspace(0, 1, int(att * SR)); return np.stack([y, y], 1)
 def ping(f=1320, d=0.6): return rmsnorm(tone(f, d, 9, ((1, 1), (2, 0.35), (3, 0.12))) + 0.5 * tone(f * 1.5, d, 14), -18)
+def bellnote(f, d=1.2):
+    a = tone(f, d, 3.2, ((1, 1), (2.0, 0.18), (3.01, 0.06)), att=0.008); b = tone(f * 2.76, d * 0.5, 9, att=0.004); a[:len(b)] += 0.35 * b
+    return rmsnorm(a, -20)
 def boom(d=2.5, f0=70, f1=28):
     t = np.arange(int(d * SR)) / SR; f = f1 + (f0 - f1) * np.exp(-3 * t); ph = 2 * np.pi * np.cumsum(f) / SR
     y = np.sin(ph) * np.exp(-1.8 * t) + 0.4 * filt(np.random.default_rng(1).normal(size=len(t)), lp=180) * np.exp(-6 * t)
@@ -75,12 +78,12 @@ sfx = np.zeros((L, 2)); amb = np.zeros((L, 2))
 place(amb, src(R + "sea2_1.mp3"), 0, -14, 0, 3.4, 0.3, 0.4, lp=1500); place(amb, src(R + "wind_1.mp3"), 0, -18, 5, 3.4, 0.3, 0.4)
 place(sfx, boom(2.0), 2.46, -10)
 # rewind (3.2–3.8)
-place(sfx, src(R + "rewind_0.mp3"), 3.15, -8, 0.2, 0.7, 0.02, 0.1); place(sfx, src(R + "whoosh_1.mp3"), 3.55, -12, 0, 0.5)
+
 # dock (3.8–5.1): cheering crowd and the ship's horn
 place(amb, src(R + "dockcrowd2_1.mp3"), 3.8, -14, 2, 1.45, 0.05, 0.3); place(sfx, src(R + "horn3_0.mp3"), 3.85, -8, 0.3, 1.5, 0.05, 0.4, lp=3000)
 # route map (5.1–6.5): a ping as each port lights up
 place(sfx, src(R + "whoosh_0.mp3"), 5.02, -16, 0, 0.6)
-for t, f in [(5.2, 1320), (5.55, 1480), (5.9, 1660), (6.28, 1980)]: place(sfx, ping(f), t, -8)
+for t, f in [(5.2, 587.3), (5.55, 698.5), (5.9, 932.3), (6.28, 1046.5)]: place(sfx, bellnote(f), t, -9)
 place(sfx, src(R + "whoosh_2.mp3"), 6.45, -14, 0, 0.5)
 # saloon, third class, staircase, suite, cabin (6.5–13.4)
 place(amb, src(R + "engine2_0.mp3"), 6.5, -20, 0, 0.8, 0.1, 0.1, lp=600)
@@ -98,8 +101,8 @@ place(sfx, shimmer(1.3), 20.9, -10); place(sfx, src(R + "gate_0.mp3"), 22.4, -22
 place(amb, src(R + "wind_0.mp3"), 22.35, -22, 4, 1.4, 0.2, 0.2)
 # warnings (23.71–27.31): the Marconi room keys, then each ship's message on the map
 place(sfx, morse("-.-. --.-  .. -.-. .  .. -.-. ."), 23.75, -12); place(sfx, morse("-- ... --.  .. -.-. .", f=820), 24.6, -16)
-for i, t in enumerate([25.42, 25.6, 25.77, 25.93, 26.09]): place(sfx, morse(".. -.-. .", f=700 + 40 * i, u=0.04), t, -12, pan=0.3 * (i % 2 * 2 - 1))
-place(sfx, boom(1.6, 55, 30), 26.32, -16); place(sfx, ping(990), 26.52, -8)
+for i, (t, f) in enumerate(zip([25.42, 25.6, 25.77, 25.93, 26.09], [587.3, 698.5, 932.3, 1174.7, 1396.9])): place(sfx, bellnote(f, 1.0), t, -11, pan=0.3 * (i % 2 * 2 - 1))
+place(sfx, boom(1.6, 55, 30), 26.32, -20); place(sfx, bellnote(1174.7, 1.4), 26.52, -10)
 # the captain (27.31–28.55), the bow at full speed (28.55–30.3)
 place(amb, src(R + "engine2_0.mp3"), 27.31, -16, 12, 1.3, 0.1, 0.1, lp=500)
 place(amb, src(R + "sea2_0.mp3"), 28.55, -8, 30, 1.75, 0.15, 0.08); place(amb, src(R + "wind_1.mp3"), 28.55, -14, 40, 1.75, 0.15, 0.08)
@@ -109,7 +112,7 @@ place(amb, src(R + "wind_1.mp3"), 30.3, -16, 50, 5.3, 0.05, 0.2); place(amb, src
 for t in (30.45, 30.9, 31.35): place(sfx, src(R + "bell_1.mp3"), t, -6, 0, 1.6, 0.003, 0.4)
 place(sfx, ring(1.0), 33.25, -8); place(sfx, src(R + "groan2_2.mp3"), 34.0, -16, 0, 1.5, 0.1, 0.3)
 # impact (35.75): metal, ice grinding along the hull, water rushing in
-place(sfx, boom(2.6, 80, 26), 35.75, -4); place(sfx, src(R + "impact_2.mp3"), 35.74, -7, 0, 2.0, 0.003, 0.6); place(sfx, src(R + "impact_0.mp3"), 35.75, -8, 0, 2.5, 0.003, 0.8)
+place(sfx, boom(2.6, 80, 26), 35.75, -2); place(sfx, src(R + "impact_2.mp3"), 35.74, -7, 0, 2.0, 0.003, 0.6); place(sfx, src(R + "impact_0.mp3"), 35.75, -8, 0, 2.5, 0.003, 0.8)
 place(sfx, src(R + "scrape_1.mp3"), 35.9, -10, 1, 1.9, 0.1, 0.5, lp=3500); place(sfx, src(R + "ice_1.mp3"), 35.85, -12, 0, 1.9, 0.05, 0.5)
 place(sfx, src(R + "flood_1.mp3"), 36.97, -10, 2, 1.3, 0.1, 0.6)
 # hologram 1 (37.63–40.88): the scan, water filling, third class in gold, the gates in red
@@ -160,11 +163,20 @@ for t0, t1, g in [(3.75, 13.4, 7), (13.4, 23.7, 3), (40.9, 46.0, 2), (46.0, 52.0
 gz = np.convolve(gz, np.ones(int(0.3 * SR)) / int(0.3 * SR), "same"); mus = mus * db(gz)[:, None]
 w = int(0.05 * SR); e = np.sqrt(np.convolve(vo.mean(1) ** 2, np.ones(w) / w, "same")); act = (e > db(-40)).astype(float)
 k = int(0.25 * SR); act = np.convolve(act, np.ones(k) / k, "same"); duck = db(-7 * np.clip(act * 1.5, 0, 1))
+def level(x, ratio=0.6, win=1.5, lo=-8, hi=12):
+    w2 = int(win * SR); env = np.sqrt(np.convolve((x ** 2).mean(1), np.ones(w2) / w2, "same") + 1e-10); edb = 20 * np.log10(env)
+    tgt = np.median(edb[edb > -60]); g = np.clip((tgt - edb) * ratio, lo, hi); g[edb < -60] = 0
+    g = np.convolve(g, np.ones(int(0.6 * SR)) / int(0.6 * SR), "same"); return x * db(g)[:, None]
+mus = level(mus); amb = level(amb, 0.5)
 mix_bg = mus * duck[:, None] + sfx * (0.6 + 0.4 * duck[:, None]) + amb * duck[:, None]
 # underwater: everything but the voice goes muffled from 69.87
 s = int(69.87 * SR); mix_bg[s:] = filt(mix_bg[s - SR:], lp=600)[SR:]
 vo_n = rmsnorm(vo, -16) if False else vo
 out = vo + mix_bg * db(-3)
+seg = out[int(0.3 * SR):int(3.1 * SR)][::-1]; n2 = int(0.55 * SR)
+idx = np.linspace(0, len(seg) - 1, n2) ** 1.0; rw = seg[idx.astype(int)]
+tt = np.arange(n2) / SR; rw = filt(rw, lp=7000, hp=250) * (0.75 + 0.25 * np.sin(2 * np.pi * 23 * tt))[:, None] * np.sin(np.pi * np.minimum(1, tt / 0.55))[:, None] ** 0.5
+rw = rmsnorm(rw, -17); s3 = int(3.13 * SR); out[s3:s3 + n2] = out[s3:s3 + n2] * 0.35 + rw
 fe = int(0.25 * SR); out[-fe:] *= np.linspace(1, 0, fe)[:, None]
 sf.write("mix_raw.wav", out.astype(np.float32), SR)
 sf.write("stem_music.wav", (mus * duck[:, None]).astype(np.float32), SR); sf.write("stem_sfx.wav", (sfx + amb).astype(np.float32), SR)
