@@ -20,10 +20,12 @@ for n, q, a, b, mv in full2.S:
     if n == "13":
         last = Image.open(seq[-1]).convert("RGB")
         for k in range(10): p = f"fx2/x13_{k}.jpg"; Image.blend(last, Image.open(fr[k]).convert("RGB"), (k + 1) / 11).save(p, quality=94); fr[k] = p
+    if n == "E3":
+        for k in range(16): i = len(fr) - 16 + k; p = f"fx2/fe3_{k}.jpg"; im = Image.open(fr[i]).convert("RGB"); Image.blend(im, Image.new("RGB", im.size), ((k + 1) / 16) ** 1.5).save(p, quality=94); fr[i] = p
     if n == "E4":
         last = Image.open(seq[-1]).convert("RGB")
         for k in range(8): p = f"fx2/xe4_{k}.jpg"; Image.blend(last, Image.open(fr[k]).convert("RGB"), (k + 1) / 9).save(p, quality=94); fr[k] = p
         for k in range(22): i = len(fr) - 22 + k; p = f"fx2/fe4_{k}.jpg"; im = Image.open(fr[i]).convert("RGB"); Image.blend(im, Image.new("RGB", im.size), (k + 1) / 22).save(p, quality=94); fr[i] = p
     seq += fr
-print(len(seq)); assert len(seq) == 2271
+print(len(seq)); assert len(seq) == 2187
 for i, p in enumerate(seq): os.symlink(os.path.abspath(p), f"{out}/{i:04d}.jpg")
