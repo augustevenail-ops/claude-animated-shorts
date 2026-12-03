@@ -33,7 +33,7 @@ export function viewFor(pos: THREE.Vector3, yaw: number, cam: THREE.Vector3) {
   return { view, flip: rel > 0 };
 }
 
-export type CardOpts = { px?: number; tint?: [number, number, number]; shadow?: boolean; scale?: number; sink?: number; view?: string; flip?: boolean };
+export type CardOpts = { act?: string; px?: number; tint?: [number, number, number]; shadow?: boolean; scale?: number; sink?: number; view?: string; flip?: boolean };
 /** a character card standing at pos, facing yaw; the drawing follows the camera angle */
 export async function card(parent: THREE.Object3D, look: Record<string, unknown>, pos: THREE.Vector3, yaw: number, cam: THREE.Camera, o: CardOpts = {}) {
   const cp = cam.getWorldPosition(new THREE.Vector3());
@@ -50,9 +50,88 @@ export async function card(parent: THREE.Object3D, look: Record<string, unknown>
   m.rotation.y = Math.atan2(cp.x - wp.x, cp.z - wp.z) - pyaw; // turns to the camera (horizontal only)
   m.layers.set(NOINK); m.renderOrder = 1;
   if (o.shadow !== false) { m.castShadow = true; m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.5, side: THREE.DoubleSide }); }
+  m.userData.kit = { look: { ...look, view: v.view }, px: o.px ?? 1, act: o.act ?? null, ph: Math.abs(pos.x * 7.3 + pos.z * 3.1 + pos.y * 5.7 + 10) % 6.28 };
   parent.add(m);
   return m;
 }
+
+// ---------------- per-frame acting: each card redraws its drawing with the pose of the moment ----------------
+type Ov = Record<string, unknown>;
+const S = Math.sin, sm = (x: number) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+const pulse = (t: number, period: number, len: number, ph = 0) => { const u = ((t + ph) % period + period) % period; return u < len ? S(Math.PI * u / len) : 0; };
+const blink = (t: number, ph: number) => ((t + ph * 0.7) % 3.1) < 0.12;
+/** the shared base: breathing head sway, eyes that wander, regular blinks */
+const idle = (t: number, ph: number): Ov => ({ headRot: 3 * S(t * 0.9 + ph), gaze: [5 * S(t * 0.43 + ph * 2), 0], blink: blink(t, ph) });
+const talkMouth = (t: number, ph: number) => { const on = (S(t * 1.3 + ph) > -0.3) ? 1 : 0; return on * Math.abs(S(t * 11 + ph)) * (0.6 + 0.4 * S(t * 3.7)); };
+export const ACTS: Record<string, (t: number, ph: number) => Ov> = {
+  idle,
+  // talks with one hand that opens and closes as she speaks, the head nodding along
+  talk: (t, ph) => ({ ...idle(t, ph), talk: talkMouth(t, ph), headRot: 4 * S(t * 1.7 + ph) - 3, gaze: [9, 0], armR: [120 + 40 * S(t * 2.1 + ph), -470 - 90 * (0.5 + 0.5 * S(t * 2.6 + ph))] }),
+  // steward: holds the tray steady, bows slightly and nods while listening
+  serve: (t, ph) => ({ ...idle(t, ph), lean: -3 - 3 * sm(0.5 + 0.5 * S(t * 1.4 + ph)), headRot: -6 + 5 * S(t * 2.2 + ph), gaze: [-9, 3], armR: [160, -640 + 8 * S(t * 1.4 + ph)] }),
+  // mother rocking the baby, humming, eyes on the child
+  rock: (t, ph) => ({ ...idle(t, ph), lean: 3 * S(t * 2.2 + ph), headRot: -9 + 4 * S(t * 2.2 + ph + 0.6), gaze: [-6, 8], talk: 0.15 + 0.12 * S(t * 4), armL: [-20 + 12 * S(t * 2.2 + ph), -520], armR: [30 + 12 * S(t * 2.2 + ph), -540] }),
+  // father: one hand on the boy's shoulder, talking to him
+  father: (t, ph) => ({ ...idle(t, ph), talk: talkMouth(t, ph) * 0.8, headRot: -8 + 3 * S(t * 1.5 + ph), gaze: [-10, 5], armL: [-150, -500 + 10 * S(t * 3)], armR: [80 + 30 * S(t * 1.8 + ph), -420 - 60 * (0.5 + 0.5 * S(t * 2.3 + ph))] }),
+  // boy: bounces on his toes, looks around the cabin, points up at the top bunk
+  kid: (t, ph) => { const pt = sm(pulse(t, 2.2, 1.6, ph) * 1.6); return { ...idle(t, ph), gaze: [12 * S(t * 1.6 + ph), -4 * pt], headRot: 6 * S(t * 1.2 + ph) - 8 * pt, talk: pt * Math.abs(S(t * 10)), armR: [58 + 150 * pt, -328 - 480 * pt], armL: [-58 - 20 * S(t * 4), -328] }; },
+  // dinner guests on the stairs: chatting, gesturing
+  chat: (t, ph) => ({ ...idle(t, ph), talk: talkMouth(t, ph) * 0.7, gaze: [8 * S(ph * 3), 0], armR: [90 + 30 * S(t * 2 + ph), -380 - 60 * (0.5 + 0.5 * S(t * 2.4 + ph))] }),
+  // panic (for the sinking): arms up and waving, shouting
+  panic: (t, ph) => ({ ...idle(t, ph), expr: "crie", headRot: 7 * S(t * 5 + ph), armL: [-150 + 40 * S(t * 7 + ph), -930 + 60 * S(t * 9 + ph)], armR: [150 + 40 * S(t * 7.5 + ph + 1), -930 + 60 * S(t * 8 + ph + 2)], lean: 3 * S(t * 4 + ph) }),
+};
+/** acting picked from the card's own pose and expression, so every crowd moves in its own way */
+export function auto(look: Record<string, unknown>, t: number, ph: number): Ov {
+  const pose = String(look.pose ?? "stand"), ex = String(look.expr ?? "neutre");
+  const P = POSE[pose] ?? POSE.stand, L0 = P.L, R0 = P.R;
+  const sp = 0.8 + 0.5 * ((ph * 1.7) % 1);                       // each person has a personal tempo
+  const T = t * sp, scared = ex === "peur" || ex === "inquiet", shout = ex === "crie";
+  const o: Ov = { ...idle(T, ph) };
+  if (scared) { o.gaze = [12 * S(T * 2.3 + ph), 0]; o.headRot = 5 * S(T * 1.9 + ph) + 1.5 * S(T * 17 + ph); }
+  if (shout) { o.talk = 0.55 + 0.45 * Math.abs(S(T * 7 + ph)); o.headRot = 6 * S(T * 3.1 + ph); }
+  else if (ex === "neutre" || ex === "soulage") { if (S(ph * 5) > 0.2) o.talk = talkMouth(T, ph) * 0.7; }
+  const a = (v: number[], dx: number, dy: number) => [v[0] + dx, v[1] + dy];
+  switch (pose) {
+    case "help": o.armL = a(L0, 45 * S(T * 6 + ph), 70 * S(T * 7.3 + ph)); o.armR = a(R0, 45 * S(T * 6.4 + ph + 2), 70 * S(T * 7 + ph + 1)); o.lean = 3 * S(T * 3 + ph); if (!shout) o.talk = 0.5 + 0.4 * Math.abs(S(T * 6 + ph)); break;
+    case "bell": o.armR = a(R0, 70 * S(T * 7 + ph), 40 * Math.abs(S(T * 7 + ph))); break;                       // waving one arm overhead
+    case "point": { const j = Math.max(0, S(T * 5 + ph)); o.armR = a(R0, 25 * j, -30 * j); o.lean = 2 * j; o.talk = Math.max(Number(o.talk ?? 0), 0.5 * j); break; }
+    case "hug": o.lean = 2.5 * S(T * 2.4 + ph); o.armL = a(L0, 8 * S(T * 9 + ph), 0); o.armR = a(R0, -8 * S(T * 9 + ph), 0); break;
+    case "child": o.lean = 3 * S(T * 2.2 + ph); o.headRot = -9 + 4 * S(T * 2.2 + ph); o.gaze = [-6, 8]; break;
+    case "toast": { const d = sm(pulse(T, 3.2, 1.4, ph)); o.armR = a(R0, -30 * d, -120 * d); o.headRot = 4 * S(T * 1.5 + ph) - 6 * d; break; }  // raises the glass, drinks
+    case "tray": o.lean = -2 - 2 * sm(0.5 + 0.5 * S(T * 1.4 + ph)); o.armR = a(R0, 0, 8 * S(T * 1.4 + ph)); break;
+    case "gate": { const sh = S(T * 9 + ph); o.armL = a(L0, 14 * sh, 0); o.armR = a(R0, 14 * sh, 6 * S(T * 9 + ph + 1)); o.lean = 4 * sh; break; }  // rattling the bars
+    case "block": o.armR = a(R0, 30 * S(T * 3 + ph), 25 * S(T * 4.1 + ph)); o.lean = 2 * S(T * 3 + ph); o.talk = 0.5 + 0.4 * Math.abs(S(T * 6 + ph)); break;
+    case "lever": { const d = sm(0.5 + 0.5 * S(T * 2.5 + ph)); o.armR = a(R0, -40 * d, 160 * d); o.lean = 3 * d; break; }
+    case "wheel": { const an = T * 4 + ph; o.armL = a(L0, 50 * S(an), 50 * Math.cos(an)); o.armR = a(R0, -50 * S(an), -50 * Math.cos(an)); o.lean = 2 * S(an); break; }
+    case "rail": o.lean = 2 * S(T * 1.3 + ph); o.gaze = [12 * S(T * 0.9 + ph), 0]; break;
+    case "fall": o.armL = a(L0, 60 * S(T * 9 + ph), 60 * S(T * 8 + ph)); o.armR = a(R0, 60 * S(T * 8.5 + ph + 1), 60 * S(T * 9.4 + ph)); o.lean = 8 * S(T * 3 + ph); break;
+    default:
+      if (scared) { const h = sm(pulse(T, 3.5, 1.8, ph)); o.armR = a(R0, -10 * h, -380 * h); o.armL = a(L0, 6 * S(T * 15), 0); }   // hand to the mouth, trembling
+      else if (o.talk) { o.armR = a(R0, 50 + 30 * S(T * 2.1 + ph), -110 - 70 * (0.5 + 0.5 * S(T * 2.6 + ph))); }                 // talks with the hand
+  }
+  return o;
+}
+/** redraw every acting card in the scene for time t (seconds) */
+export async function actAll(root: THREE.Object3D, t: number) {
+  const jobs: Promise<void>[] = [];
+  root.traverse((o) => {
+    const k = (o as THREE.Mesh).userData?.kit; if (!k || k.act === "none") return;
+    const m = o as THREE.Mesh; const ov = k.act ? (ACTS[k.act] ?? idle)(t, k.ph) : auto(k.look, t, k.ph);
+    jobs.push(new Promise<void>((res) => {
+      const PX = k.px, svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${VB.w * PX}" height="${VB.h * PX}" viewBox="${VB.x} ${VB.y} ${VB.w} ${VB.h}"><defs>${defs()}</defs>${figure({ ...k.look, ...ov })}</svg>`;
+      const img = new Image();
+      img.onload = () => {
+        if (!k.cv) { k.cv = document.createElement("canvas"); k.cv.width = VB.w * PX; k.cv.height = VB.h * PX; const tx = new THREE.CanvasTexture(k.cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; k.tx = tx;
+          (m.material as THREE.MeshBasicMaterial).map = tx; if (m.customDepthMaterial) (m.customDepthMaterial as THREE.MeshDepthMaterial).map = tx; }
+        const c = k.cv.getContext("2d"); c.clearRect(0, 0, k.cv.width, k.cv.height); c.drawImage(img, 0, 0); k.tx.needsUpdate = true; res();
+      };
+      img.onerror = () => res();
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }));
+  });
+  await Promise.all(jobs);
+}
+(globalThis as Record<string, unknown>).__actAll = actAll;
 
 // cast in the kit's own colours (same presets as the validated sheets)
 export const K: Record<string, Record<string, unknown>> = {

@@ -19,7 +19,7 @@ await p.evaluate(({ move, endCam }) => {
   A.s.scene.traverse((o) => { if (o.isMesh && o.renderOrder === 1 && o.material && o.material.map) cards.push([o, o.position.y, Math.random() * 6.28, o.scale.y]); const u = o.material && o.material.uniforms; if (u && u.uTime) unis.push([u.uTime, u.uTime.value]); });
   const ease = (u) => move.ease === "linear" ? u : move.ease === "out" ? 1 - Math.pow(1 - u, 3) : move.ease === "in" ? u * u * u : u * u * (3 - 2 * u);
   const L = (k, e) => { const v = move[k]; return v ? v[0] + (v[1] - v[0]) * e : 0; };
-  window.frameAt = (u, t) => {
+  window.frameAt = async (u, t) => {
     const e = ease(u);
     if (endCam) { const ue = move.end[0] + (move.end[1] - move.end[0]) * e; c.position.copy(P0).lerp(new THREE(...endCam.p), ue); c.quaternion.copy(Q0).slerp(new Qc(...endCam.q), ue); c.fov = F0 + (endCam.fov - F0) * ue; }
     else { c.position.copy(P0); c.quaternion.copy(Q0); c.fov = F0; }
@@ -32,6 +32,7 @@ await p.evaluate(({ move, endCam }) => {
     c.updateProjectionMatrix(); c.updateMatrixWorld();
     for (const [m, y0, ph, sy] of cards) { m.position.y = y0 + 0.006 * Math.sin(t * 2.4 + ph); m.scale.y = sy * (1 + 0.006 * Math.sin(t * 1.7 + ph * 1.3)); }
     for (const [u, v0] of unis) u.value = v0 + t * (move.sea ?? 0.6);
+    if (window.__actAll && move.act !== false) await window.__actAll(A.s.scene, t + (move.t0 ?? 0));
     A.render();
   };
 }, { move, endCam });

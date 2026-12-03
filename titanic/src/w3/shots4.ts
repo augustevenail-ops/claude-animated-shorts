@@ -194,8 +194,8 @@ export const SHOTS4: Record<string, Shot> = {
     cyl(g, 0.4, 0.4, 0.04, wood, -1.3, 0.5, 0.9, 20); cyl(g, 0.05, 0.08, 0.5, wood, -1.3, 0.25, 0.9, 8); flowers(g, -1.3, 0.52, 0.9, 6);
     const tea = cyl(g, 0.06, 0.05, 0.1, M("#f2efe8"), -1.15, 0.57, 1.05, 10); void tea;
     const c = v3(1.2, 1.5, 3.5); camAt(s, c, v3(0.15, 1.2, -1.5));
-    await card(g, { ...kv("LADY", { torso: "#7a2a4a", sleeve: "#7a2a4a", skirt: "#6a2240", legs: "#6a2240" }), pose: "stand", expr: "soulage" }, v3(-0.2, 0, -0.1), 0.5, s.cam, { tint: WT });
-    await card(g, { ...kv("SECOND", { torso: "#f2efe8", sleeve: "#f2efe8", inner: "#f2efe8", legs: "#18171d", moustache: undefined }), pose: "tray", expr: "neutre", tray: true }, v3(1.0, 0, -1.3), -0.5, s.cam, { tint: WT });
+    await card(g, { ...kv("LADY", { torso: "#7a2a4a", sleeve: "#7a2a4a", skirt: "#6a2240", legs: "#6a2240" }), pose: "stand", expr: "neutre" }, v3(-0.2, 0, -0.1), 0.5, s.cam, { tint: WT, act: "talk" });
+    await card(g, { ...kv("SECOND", { torso: "#f2efe8", sleeve: "#f2efe8", inner: "#f2efe8", legs: "#18171d", moustache: undefined }), pose: "tray", expr: "neutre", tray: true }, v3(1.0, 0, -1.3), -0.5, s.cam, { tint: WT, act: "serve" });
     sunFrom(s, v3(0.3, 1, 0.5), v3(0, 1, 0), 5);
     finish(s, G_WARM, c.distanceTo(v3(-0.2, 1.2, -0.1)), 1.0);
   },
@@ -237,9 +237,9 @@ export const SHOTS4: Record<string, Shot> = {
     const lb = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.06, 10, 20), M("#e8e2d6")); lb.position.set(W / 2 - 0.08, 1.75, 0.95); lb.rotation.y = Math.PI / 2; g.add(lb);
     for (let k = 0; k < 4; k++) { const st = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.062, 6, 4, 0.35), M("#b83a2a")); st.position.copy(lb.position); st.rotation.set(0, Math.PI / 2, k * Math.PI / 2 - 0.17); g.add(st); }
     // the family, standing in the narrow aisle: mother and baby at the back, father with the boy in front
-    j.push(card(g, { ...kv("WOMAN", { hat: "scarf", hatCol: "#6a5a4a" }), pose: "child", expr: "inquiet" }, v3(-0.05, 0, -0.75), 0, s.cam, { tint: WT }));
-    j.push(card(g, { ...kv("MAN"), pose: "stand", expr: "neutre" }, v3(0.3, 0, 0.15), 0, s.cam, { tint: WT }));
-    j.push(card(g, { ...kv("KID"), pose: "stand", expr: "soulage" }, v3(-0.3, 0, 0.45), 0, s.cam, { tint: WT }));
+    j.push(card(g, { ...kv("WOMAN", { hat: "scarf", hatCol: "#6a5a4a" }), pose: "child", expr: "inquiet" }, v3(-0.05, 0, -0.75), 0, s.cam, { tint: WT, act: "rock" }));
+    j.push(card(g, { ...kv("MAN"), pose: "stand", expr: "neutre" }, v3(0.3, 0, 0.15), 0, s.cam, { tint: WT, act: "father" }));
+    j.push(card(g, { ...kv("KID"), pose: "stand", expr: "neutre" }, v3(-0.3, 0, 0.45), 0, s.cam, { tint: WT, act: "kid" }));
     await Promise.all(j);
     sunFrom(s, v3(0.2, 1, 0.4), v3(0, 1, -0.3), 3);
     finish(s, G_WARM, c.distanceTo(v3(-0.3, 1.0, -0.1)), 0.8);

@@ -1,0 +1,20 @@
+node anim.mjs 'w=P22&look=2' anim/f/22 72 '{"dolly": [0, 0.8], "truck": [0, 0.3]}'
+node anim.mjs 'w=PH&look=2' anim/f/PH 69 '{"ped": [0, -0.6]}'
+node anim.mjs 'w=P11&look=2' anim/f/11 68 '{"dolly": [0, 1.2], "tilt": [3, 0]}'
+node anim.mjs 'w=P24&look=2' anim/f/24b 61 '{"end": [0.7, 1], "shake": 0.015}'
+node anim.mjs 'w=PM&look=2' anim/f/PM 58 '{"dolly": [0, 1.5], "pan": [0, -3]}'
+node anim.mjs 'w=P25&look=2' anim/f/25 56 '{"ped": [0, -3], "tilt": [0, -4], "ease": "in"}'
+node anim.mjs 'w=PR&look=2' anim/f/PR 55 '{"dolly": [0, 0.7]}'
+node anim.mjs 'w=PV&look=2' anim/f/PV 53 '{"truck": [0, -6], "dolly": [0, 5], "ease": "linear", "sea": 1.2}'
+node anim.mjs 'w=P28&look=2' anim/f/28 52 '{"zoom": [1, 1.08]}'
+node anim.mjs 'w=P15&look=2' anim/f/15 46 '{"pan": [-14, 0], "ease": "out"}'
+node anim.mjs 'w=P08&look=2' anim/f/08a 44 '{"tilt": [30, 4], "ease": "out", "sea": 0.3}'
+node anim.mjs 'w=P17&look=2' anim/f/17 43 '{"shake": 0.03, "dolly": [0, 0.6]}'
+node anim.mjs 'w=P14&look=2' anim/f/14b 41 '{"zoom": [1.3, 2.0], "ease": "out"}'
+node anim.mjs 'w=P09&look=2' anim/f/09 39 '{"end": [0, 1]}'
+node anim.mjs 'w=PC&look=2' anim/f/PC 37 '{"zoom": [1, 1.3]}'
+node anim.mjs 'w=P07s&look=2' anim/f/07s 35 '{"arc":[0,-8],"dolly":[0,0.4]}'
+node anim.mjs 'w=P10&look=2' anim/f/10 27 '{"dolly": [0, 1.5]}'
+node schemafr.mjs 'mode=boats&cp=-300,340,210&tp=5,20,0&fov=34|mode=boats&cp=-240,300,170&tp=5,20,0&fov=34' anim/f/23a 47
+node schemafr.mjs 'mode=flood&cp=420,200,330&tp=20,-2,0&fov=34|mode=flood&cp=300,150,230&tp=40,-2,0&fov=34' anim/f/18b 35
+echo FLDONE
