@@ -225,8 +225,11 @@ export const SHOTS2: Record<string, Shot> = {
     const c = v3(-15, 0.42, 0.35); camAt(s, c, v3(4, 1.15, -0.1));
     const looks = [kv("MAN"), kv("WOMAN"), kv("KID"), kv("OLD"), kv("WOMAN", { torso: "#7a4048", sleeve: "#7a4048", skirt: "#3a2a3a", legs: "#3a2a3a" }), kv("MAN", { torso: "#4a5a3a", sleeve: "#4a5a3a" })];
     const j: Promise<unknown>[] = []; const r = rnd(5);
-    for (let i = 0; i < 16; i++) { const x = -11 + i * 1.5 + r(), z = (r() - 0.5) * 1.6; j.push(card(s.scene, { ...variety(500 + i, "poor"), pose: pick(["help", "point", "stand", "hug"], r), expr: pick(["peur", "crie", "inquiet"], r) }, v3(x, 0.1, z), -Math.PI / 2 + (r() - 0.5) * 0.4, s.cam, { tint: WT })); }
-    await Promise.all(j);
+    for (let i = 0; i < 16; i++) { const x = -11 + i * 1.5 + r(), z = (r() - 0.5) * 1.6; j.push(card(s.scene, { ...variety(500 + i, "poor"), pose: pick(["run", "run", "run", "help"], r), expr: pick(["peur", "crie", "inquiet"], r) }, v3(x, 0.1, z), -Math.PI / 2 + (r() - 0.5) * 0.4, s.cam, { tint: WT })); }
+    const runners = (await Promise.all(j)) as THREE.Mesh[];
+    // they run toward us, each at their own pace
+    runners.forEach((m, i) => { m.userData.bx = m.position.x; m.userData.sp = 1.4 + 0.25 * (i % 4); });
+    (window as unknown as { __tick: (u: number, t: number) => void }).__tick = (u, t) => runners.forEach((m) => { m.userData.x0 = m.userData.bx - m.userData.sp * t; });
     finish(s, G_WARM, 5, 1.0);
   },
   // ---- P21: the gate: he shakes the bars, the crowd presses behind him ----
@@ -277,7 +280,10 @@ export const SHOTS2: Record<string, Shot> = {
     for (let x = -30; x <= 30; x += 1.5) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.05, 0.06), M("#e8e4da")); p.position.set(x, 0.5, 0); deck.add(p); }
     box(deck, 60, 0.06, 0.06, M("#e8e4da"), 0, 1.05, 0);
     camAt(s, v3(-2.6, 7.6, 7.6), v3(0.4, 5.6, 1.2));
-    await card(s.scene, { ...kv("MAN"), pose: "fall", expr: "peur" }, v3(0.5, 6.8, 2.6), -0.3, s.cam, { tint: NT });
+    const faller = await card(s.scene, { ...kv("MAN"), pose: "fall", expr: "peur" }, v3(0.5, 6.8, 2.6), -0.3, s.cam, { tint: NT });
+    const splash = new THREE.Mesh(new THREE.RingGeometry(0.2, 1.2, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 1.0, 1.2), transparent: true, opacity: 0, depthWrite: false })); splash.position.set(0.5, 0.2, 2.6); splash.layers.set(NOINK); s.scene.add(splash);
+    // he falls (slowed down a little), then the splash
+    (window as unknown as { __tick: (u: number, t: number) => void }).__tick = (u, t) => { const y = 6.8 + 0.4 * t - 2.6 * t * t; faller.userData.y0 = y; faller.visible = y > 0.1; const ts = Math.max(0, (6.8 - 0.1) > 0 ? t - 1.70 : 0); splash.material.opacity = ts > 0 ? Math.max(0, 0.9 - ts * 2.5) : 0; splash.scale.setScalar(1 + ts * 4); };
     await crowd(deck, s, 14, (r) => v3(-6 + r() * 14, 0, -0.6 - r() * 1.5), () => 0, ["help", "point", "stand"], ["peur", "crie"], NT, 41, {}, "poor");
     const r = rnd(3); const foam = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.8, 0.9, 1.1), transparent: true, opacity: 0.6, depthWrite: false });
     for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.RingGeometry(0.4, 1.0 + r(), 20).rotateX(-Math.PI / 2), foam); f.position.set(-6 + r() * 12, 0.15, 2 + r() * 5); f.layers.set(NOINK); s.scene.add(f); }

@@ -50,7 +50,7 @@ export async function card(parent: THREE.Object3D, look: Record<string, unknown>
   m.rotation.y = Math.atan2(cp.x - wp.x, cp.z - wp.z) - pyaw; // turns to the camera (horizontal only)
   m.layers.set(NOINK); m.renderOrder = 1;
   if (o.shadow !== false) { m.castShadow = true; m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.5, side: THREE.DoubleSide }); }
-  m.userData.kit = { look: { ...look, view: v.view }, px: o.px ?? 1, act: o.act ?? null, ph: Math.abs(pos.x * 7.3 + pos.z * 3.1 + pos.y * 5.7 + 10) % 6.28 };
+  m.userData.kit = { look: { ...look, view: v.view }, px: o.px ?? 1, act: o.act ?? null, ph: Math.abs(pos.x * 7.3 + pos.z * 3.1 + pos.y * 5.7 + 10) % 6.28, yaw: yaw + pyaw, fixed: !!o.view, sx: Math.abs(m.scale.x) };
   parent.add(m);
   return m;
 }
@@ -85,38 +85,50 @@ export function auto(look: Record<string, unknown>, t: number, ph: number): Ov {
   const pose = String(look.pose ?? "stand"), ex = String(look.expr ?? "neutre");
   const P = POSE[pose] ?? POSE.stand, L0 = P.L, R0 = P.R;
   const sp = 0.8 + 0.5 * ((ph * 1.7) % 1);                       // each person has a personal tempo
-  const T = t * sp, scared = ex === "peur" || ex === "inquiet", shout = ex === "crie";
+  const T = t * sp, scared = ex === "peur" || ex === "inquiet", shout = ex === "crie", sad = ex === "triste";
+  const role = Math.floor((ph * 3.7) % 4);                        // what this person does when nothing is imposed
   const o: Ov = { ...idle(T, ph) };
-  if (scared) { o.gaze = [12 * S(T * 2.3 + ph), 0]; o.headRot = 5 * S(T * 1.9 + ph) + 1.5 * S(T * 17 + ph); }
-  if (shout) { o.talk = 0.55 + 0.45 * Math.abs(S(T * 7 + ph)); o.headRot = 6 * S(T * 3.1 + ph); }
-  else if (ex === "neutre" || ex === "soulage") { if (S(ph * 5) > 0.2) o.talk = talkMouth(T, ph) * 0.7; }
+  o.headRot = 6 * S(T * 1.1 + ph); o.gaze = [10 * S(T * 0.7 + ph * 2), 0];
+  if (scared) { o.gaze = [14 * S(T * 2.6 + ph), 0]; o.headRot = 10 * S(T * 2.1 + ph) + 2 * S(T * 17 + ph); }
+  if (shout) { o.talk = 0.6 + 0.4 * Math.abs(S(T * 7 + ph)); o.headRot = 10 * S(T * 3.1 + ph); }
+  else if (ex === "neutre" || ex === "soulage" || ex === "determine") { if (S(ph * 5) > -0.2) o.talk = talkMouth(T, ph) * 0.8; }
+  if (sad) { o.headRot = -8 + 4 * S(T * 0.8 + ph); o.gaze = [0, 8]; o.lean = 2 * S(T * 0.9 + ph); }
   const a = (v: number[], dx: number, dy: number) => [v[0] + dx, v[1] + dy];
   switch (pose) {
-    case "help": o.armL = a(L0, 45 * S(T * 6 + ph), 70 * S(T * 7.3 + ph)); o.armR = a(R0, 45 * S(T * 6.4 + ph + 2), 70 * S(T * 7 + ph + 1)); o.lean = 3 * S(T * 3 + ph); if (!shout) o.talk = 0.5 + 0.4 * Math.abs(S(T * 6 + ph)); break;
-    case "bell": o.armR = a(R0, 70 * S(T * 7 + ph), 40 * Math.abs(S(T * 7 + ph))); break;                       // waving one arm overhead
-    case "point": { const j = Math.max(0, S(T * 5 + ph)); o.armR = a(R0, 25 * j, -30 * j); o.lean = 2 * j; o.talk = Math.max(Number(o.talk ?? 0), 0.5 * j); break; }
-    case "hug": o.lean = 2.5 * S(T * 2.4 + ph); o.armL = a(L0, 8 * S(T * 9 + ph), 0); o.armR = a(R0, -8 * S(T * 9 + ph), 0); break;
-    case "child": o.lean = 3 * S(T * 2.2 + ph); o.headRot = -9 + 4 * S(T * 2.2 + ph); o.gaze = [-6, 8]; break;
-    case "toast": { const d = sm(pulse(T, 3.2, 1.4, ph)); o.armR = a(R0, -30 * d, -120 * d); o.headRot = 4 * S(T * 1.5 + ph) - 6 * d; break; }  // raises the glass, drinks
-    case "tray": o.lean = -2 - 2 * sm(0.5 + 0.5 * S(T * 1.4 + ph)); o.armR = a(R0, 0, 8 * S(T * 1.4 + ph)); break;
-    case "gate": { const sh = S(T * 9 + ph); o.armL = a(L0, 14 * sh, 0); o.armR = a(R0, 14 * sh, 6 * S(T * 9 + ph + 1)); o.lean = 4 * sh; break; }  // rattling the bars
-    case "block": o.armR = a(R0, 30 * S(T * 3 + ph), 25 * S(T * 4.1 + ph)); o.lean = 2 * S(T * 3 + ph); o.talk = 0.5 + 0.4 * Math.abs(S(T * 6 + ph)); break;
-    case "lever": { const d = sm(0.5 + 0.5 * S(T * 2.5 + ph)); o.armR = a(R0, -40 * d, 160 * d); o.lean = 3 * d; break; }
-    case "wheel": { const an = T * 4 + ph; o.armL = a(L0, 50 * S(an), 50 * Math.cos(an)); o.armR = a(R0, -50 * S(an), -50 * Math.cos(an)); o.lean = 2 * S(an); break; }
-    case "rail": o.lean = 2 * S(T * 1.3 + ph); o.gaze = [12 * S(T * 0.9 + ph), 0]; break;
-    case "fall": o.armL = a(L0, 60 * S(T * 9 + ph), 60 * S(T * 8 + ph)); o.armR = a(R0, 60 * S(T * 8.5 + ph + 1), 60 * S(T * 9.4 + ph)); o.lean = 8 * S(T * 3 + ph); break;
+    case "help": o.armL = a(L0, 70 * S(T * 6 + ph), 90 * S(T * 7.3 + ph)); o.armR = a(R0, 70 * S(T * 6.4 + ph + 2), 90 * S(T * 7 + ph + 1)); o.lean = 5 * S(T * 3 + ph); o.headDY = -14 * Math.abs(S(T * 3 + ph)); if (!shout) o.talk = 0.55 + 0.4 * Math.abs(S(T * 6 + ph)); break;
+    case "bell": o.armR = a(R0, 110 * S(T * 7 + ph), 50 * Math.abs(S(T * 7 + ph))); o.talk = 0.5 + 0.4 * Math.abs(S(T * 5 + ph)); break;
+    case "point": { const j = Math.max(0, S(T * 5 + ph)); o.armR = a(R0, 45 * j, -50 * j); o.armL = a(L0, 20 * S(T * 3 + ph), -60 * j); o.lean = 4 * j; o.talk = Math.max(Number(o.talk ?? 0), 0.6 * j); break; }
+    case "hug": o.lean = 4 * S(T * 2.4 + ph); o.armL = a(L0, 14 * S(T * 9 + ph), 0); o.armR = a(R0, -14 * S(T * 9 + ph), 0); o.headRot = -6 + 8 * S(T * 1.8 + ph); break;
+    case "child": o.lean = 5 * S(T * 2.2 + ph); o.headRot = -10 + 6 * S(T * 2.2 + ph); o.gaze = [-6, 8]; break;
+    case "toast": { const d = sm(pulse(T, 3.2, 1.4, ph)); o.armR = a(R0, -40 * d, -150 * d); o.headRot = 5 * S(T * 1.5 + ph) - 8 * d; o.talk = talkMouth(T, ph) * (1 - d); break; }
+    case "tray": o.lean = -3 - 3 * sm(0.5 + 0.5 * S(T * 1.4 + ph)); o.armR = a(R0, 0, 10 * S(T * 1.4 + ph)); break;
+    case "gate": { const sh = S(T * 10 + ph); o.armL = a(L0, 26 * sh, 10 * S(T * 10 + ph + 1)); o.armR = a(R0, 26 * sh, 12 * S(T * 10 + ph + 1)); o.lean = 7 * sh; o.headRot = 8 * sh; break; }
+    case "block": o.armR = a(R0, 50 * S(T * 3 + ph), 40 * S(T * 4.1 + ph)); o.armL = a(L0, 40 + 30 * S(T * 2.7 + ph), -200 - 80 * Math.abs(S(T * 2.7 + ph))); o.lean = 4 * S(T * 3 + ph); o.talk = 0.6 + 0.4 * Math.abs(S(T * 6 + ph)); break;
+    case "lever": { const d = sm(0.5 + 0.5 * S(T * 2.5 + ph)); o.armR = a(R0, -60 * d, 200 * d); o.lean = 5 * d; break; }
+    case "wheel": { const an = T * 5 + ph; o.armL = a(L0, 70 * S(an), 70 * Math.cos(an)); o.armR = a(R0, -70 * S(an), -70 * Math.cos(an)); o.lean = 4 * S(an); o.headRot = 4 * S(an); break; }
+    case "rail": o.lean = 3 * S(T * 1.3 + ph); o.gaze = [14 * S(T * 0.9 + ph), 0]; o.headRot = 8 * S(T * 0.9 + ph); break;
+    case "fall": o.armL = a(L0, 90 * S(T * 9 + ph), 90 * S(T * 8 + ph)); o.armR = a(R0, 90 * S(T * 8.5 + ph + 1), 90 * S(T * 9.4 + ph)); o.lean = 14 * S(T * 3 + ph); o.headRot = 15 * S(T * 4 + ph); break;
+    case "run": { const st = S(T * 11 + ph); o.stride = st; o.lean = 6; o.headDY = -16 * Math.abs(st); if (scared || shout) o.talk = 0.5 + 0.4 * Math.abs(S(T * 6 + ph)); break; }
     default:
-      if (scared) { const h = sm(pulse(T, 3.5, 1.8, ph)); o.armR = a(R0, -10 * h, -380 * h); o.armL = a(L0, 6 * S(T * 15), 0); }   // hand to the mouth, trembling
-      else if (o.talk) { o.armR = a(R0, 50 + 30 * S(T * 2.1 + ph), -110 - 70 * (0.5 + 0.5 * S(T * 2.6 + ph))); }                 // talks with the hand
+      if (scared || shout) {
+        if (role === 0) { const h = sm(0.5 + 0.5 * S(T * 1.3 + ph)); o.armR = a(R0, -10 * h, -380 * h); o.armL = a(L0, 8 * S(T * 15), -30 * h); o.lean = 2 * S(T * 9 + ph) * h; }   // hand to the mouth, trembling
+        else if (role === 1) { o.armL = a([-150, -930], 60 * S(T * 6.5 + ph), 80 * S(T * 7.2 + ph)); o.armR = a([150, -930], 60 * S(T * 6.1 + ph + 2), 80 * S(T * 7.6 + ph)); o.headDY = -14 * Math.abs(S(T * 3.2 + ph)); o.lean = 5 * S(T * 3 + ph); o.talk = 0.6 + 0.35 * Math.abs(S(T * 6 + ph)); } // both arms up, waving
+        else if (role === 2) { const j = Math.max(0, S(T * 3.3 + ph)); o.armR = a([210, -700], 40 * j, -40 * j); o.lean = 4 * j; o.talk = 0.4 + 0.4 * j; o.headRot = 12 * S(T * 1.7 + ph); }                     // points out, calls
+        else { o.armL = a([-30, -520], 10 * S(T * 12 + ph), 0); o.armR = a([40, -500], -10 * S(T * 12 + ph), 0); o.lean = 4 * S(T * 2.4 + ph); o.headRot = 14 * S(T * 2.8 + ph); }                          // hugs herself, looks around
+      }
+      else if (o.talk) { o.armR = a(R0, 70 + 40 * S(T * 2.1 + ph), -140 - 90 * (0.5 + 0.5 * S(T * 2.6 + ph))); o.lean = 2.5 * S(T * 1.6 + ph); if (role === 1) o.armL = a(L0, -40 - 30 * S(T * 2.3 + ph), -100 - 80 * (0.5 + 0.5 * S(T * 2.9 + ph))); }
+      else { o.lean = 2 * S(T * 1.2 + ph); o.armR = a(R0, 10 * S(T * 1.5 + ph), 0); }
   }
   return o;
 }
 /** redraw every acting card in the scene for time t (seconds) */
-export async function actAll(root: THREE.Object3D, t: number) {
+export async function actAll(root: THREE.Object3D, t: number, cam?: THREE.Camera) {
+  const cp = cam ? cam.getWorldPosition(new THREE.Vector3()) : null, wp = new THREE.Vector3();
   const jobs: Promise<void>[] = [];
   root.traverse((o) => {
     const k = (o as THREE.Mesh).userData?.kit; if (!k || k.act === "none") return;
     const m = o as THREE.Mesh; const ov = k.act ? (ACTS[k.act] ?? idle)(t, k.ph) : auto(k.look, t, k.ph);
+    if (cp && !k.fixed && k.yaw !== undefined) { m.getWorldPosition(wp); const v = viewFor(wp, k.yaw, cp); k.look.view = v.view; m.scale.x = (v.flip ? -1 : 1) * (k.sx ?? 1); }
     jobs.push(new Promise<void>((res) => {
       const PX = k.px, svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${VB.w * PX}" height="${VB.h * PX}" viewBox="${VB.x} ${VB.y} ${VB.w} ${VB.h}"><defs>${defs()}</defs>${figure({ ...k.look, ...ov })}</svg>`;
       const img = new Image();

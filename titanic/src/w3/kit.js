@@ -216,7 +216,11 @@ function figure(o) {
   // tails of a dress coat hang behind the legs
   if (v.style === 'tail' && v.view !== 'p') g += `<path d="M${-bw + 4},${HEM - 30} L${-bw + 10},${HEM + 170} L${-20},${HEM + 120} L-6,${HEM - 10} Z" fill="${v.torso}" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/><path d="M${bw - 4},${HEM - 30} L${bw - 10},${HEM + 170} L20,${HEM + 120} L6,${HEM - 10} Z" fill="${tone(v.torso, 0.8)}" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>`;
   // legs and shoes
-  const legs = v.pose === 'run'
+  const st = v.stride ?? null, sv = v.view === 'p';
+  const legs = v.pose === 'run' && st !== null
+    ? (sv ? [[-6, HEM + 10, -120 * st, ANK - 50 * Math.max(0, -st)], [10, HEM + 10, 120 * st, ANK - 50 * Math.max(0, st)]]
+          : [[-30, HEM + 10, -42 - 10 * st, ANK - 95 * Math.max(0, st)], [30, HEM + 10, 42 - 10 * st, ANK - 95 * Math.max(0, -st)]])
+    : v.pose === 'run'
     ? [[-6, HEM + 10, -110, ANK - 40], [10, HEM + 10, 120, ANK]]
     : v.pose === 'fall' ? [[-14, HEM + 10, -100, ANK - 70], [14, HEM + 10, 70, ANK + 10]]
     : v.view === 'p' ? [[-10, HEM + 10, -14, ANK], [10, HEM + 10, 12, ANK]]
@@ -238,7 +242,7 @@ function figure(o) {
   let L = POSE[v.pose]?.L ?? POSE.stand.L, R = POSE[v.pose]?.R ?? POSE.stand.R;
   if (v.view === 'q' && v.pose === 'stand') { L = [-40, -330]; R = [52 + dx, -330]; }
   if (v.view === 'p' && v.pose === 'stand') { L = [6, -330]; R = [6, -330]; }
-  if (v.pose === 'run') { L = [-120, -520]; R = [140, -470]; }
+  if (v.pose === 'run') { L = [-120, -520]; R = [140, -470]; if (st !== null) { L = sv ? [-130 * st, -470 - 60 * Math.max(0, st)] : [-120, -440 - 200 * Math.max(0, -st)]; R = sv ? [130 * st, -470 - 60 * Math.max(0, -st)] : [120, -440 - 200 * Math.max(0, st)]; } }
   if (v.armL) L = v.armL; if (v.armR) R = v.armR;
   const sy = TOP + 30, shL = v.view === 'p' ? [dx, sy] : [-tw + 20 + dx, sy], shR = v.view === 'p' ? [dx, sy] : [tw - 20 + dx, sy];
   const scaleArm = (p) => [p[0], HEM + (p[1] - -354) * (v.kid ? 0.78 : 1) + (v.kid ? -8 : 0)];
