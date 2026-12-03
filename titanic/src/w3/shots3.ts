@@ -98,7 +98,7 @@ export const SHOTS3: Record<string, Shot> = {
   PM: async (cv) => {
     const s = stage(cv, NIGHT_OUT, 44); s.scene.background = new THREE.Color("#02040e"); s.scene.fog = null;
     const im = await new THREE.ImageLoader().loadAsync("../style2/frames/P04.png");
-    const t = canvasTex(im.width, im.height, (c) => { c.drawImage(im, 0, 0); c.fillStyle = "#060b22"; c.fillRect(0, 0, 1000, 170); });
+    const t = canvasTex(im.width, im.height, (c) => { c.drawImage(im, 0, 0); c.fillStyle = "#060b22"; c.fillRect(0, 0, 1000, 170); c.drawImage(im, 300, 880, 480, 400, 890, 880, 480, 400); c.drawImage(im, 900, 2632, 440, 380, 380, 2632, 440, 380); }); // only the essentials: no Queenstown tag, no ship names
     const map = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 19.2), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.0, 1.0, 1.05) })); map.rotation.x = -Math.PI / 2; map.layers.set(NOINK); s.scene.add(map);
     const P = (px: number, py: number) => v3(px / 100 - 5.4, 0, py / 100 - 9.6);
     const ship = buildTitanic({ lights: 1 }); { const rm: THREE.Object3D[] = []; ship.traverse((o) => { if ((o as THREE.Light).isLight || (o as THREE.Sprite).isSprite) rm.push(o); }); rm.forEach((o) => o.parent!.remove(o)); }
@@ -116,7 +116,7 @@ export const SHOTS3: Record<string, Shot> = {
     const ships: [string, number, number][] = [["CARONIA", 560, 930], ["BALTIC", 250, 930], ["AMERIKA", 520, 1210], ["MESABA", 190, 1080], ["CALIFORNIAN", 300, 1290]];
     for (const [n, x, y] of ships) { const p = P(x, y).setY(0.05); s.scene.add(glowSprite(p.clone(), [1.2, 1.3, 1.6], 0.18)); s.scene.add(glowSprite(p.clone(), [0.4, 0.5, 0.9], 0.6));
       for (const k of [0.22, 0.42, 0.62]) { const ring = new THREE.Mesh(new THREE.RingGeometry(k - 0.012, k, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.85, 0.4), transparent: true, opacity: 0.9 - k, depthWrite: false })); ring.position.copy(p); ring.layers.set(NOINK); s.scene.add(ring); }
-      const lb = label(n, false, 0.55); lb.rotation.x = -Math.PI / 2 + 0.55; lb.position.copy(p).add(v3(0, 0.08, -0.22)); s.scene.add(lb); }
+      void n; }
     const zl = label("ZONE DES GLACES", true, 0.7); zl.rotation.x = -Math.PI / 2 + 0.55; zl.position.copy(P(330, 1110)).add(v3(0, 0.1, 0.75)); s.scene.add(zl);
     camAt(s, v3(-0.6, 6.4, 8.4), P(400, 1160));
     sunFrom(s, v3(0.3, 1, 0.5), v3(0, 0, 0), 12);

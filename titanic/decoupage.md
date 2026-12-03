@@ -93,7 +93,7 @@ Planches : `out/storyboard_v3/planche_1.jpg` à `planche_4.jpg`.
 
 **Plan 16 · 0:25.2–0:27.1 (1,9 s) · Carte : les avertissements**
 - VO : « la présence d'icebergs dans la zone. »
-- Les navires s'allument un par un avec leurs ondes, la zone des glaces apparaît en travers de la route.
+- Les navires s'allument un par un avec leurs ondes (sans noms), seule l'étiquette « ZONE DES GLACES » apparaît, en travers de la route.
 - Image : `PM`
 
 **Plan 17 · 0:27.1–0:28.4 (1,2 s) · Le commandant sur la passerelle**
