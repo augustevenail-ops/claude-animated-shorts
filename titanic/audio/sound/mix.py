@@ -76,7 +76,7 @@ R = "raw/"
 sfx = np.zeros((L, 2)); amb = np.zeros((L, 2))
 # hook (0–3.2): night sea and wind over the ice field, distant
 place(amb, src(R + "sea2_1.mp3"), 0, -14, 0, 3.4, 0.3, 0.4, lp=1500); place(amb, src(R + "wind_1.mp3"), 0, -18, 5, 3.4, 0.3, 0.4)
-place(sfx, boom(2.0), 2.46, -10)
+place(sfx, boom(2.0), 2.46, -14.5)
 outs_mute = (3.05, 3.8)
 # rewind (3.2–3.8)
 
@@ -171,7 +171,7 @@ def level(x, ratio=0.6, win=1.5, lo=-8, hi=12):
     tgt = np.median(edb[edb > -60]); g = np.clip((tgt - edb) * ratio, lo, hi); g[edb < -60] = 0
     g = np.convolve(g, np.ones(int(0.6 * SR)) / int(0.6 * SR), "same"); return x * db(g)[:, None]
 mus = level(mus); amb = level(amb, 0.5)
-hk = np.zeros(L); hk[:int(3.15 * SR)] = 4; hk = np.convolve(hk, np.ones(int(0.15 * SR)) / int(0.15 * SR), "same"); mus = mus * db(hk)[:, None]
+hk = np.zeros(L); hk[:int(3.15 * SR)] = 4; hk[int(2.4 * SR):int(3.15 * SR)] = 1.2; hk = np.convolve(hk, np.ones(int(0.15 * SR)) / int(0.15 * SR), "same"); mus = mus * db(hk)[:, None]
 duck[:int(3.1 * SR)] = np.maximum(duck[:int(3.1 * SR)], db(-4))
 mix_bg = mus * duck[:, None] + sfx * (0.6 + 0.4 * duck[:, None]) + amb * duck[:, None]
 # underwater: everything but the voice goes muffled from 69.87
