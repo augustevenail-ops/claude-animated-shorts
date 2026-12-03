@@ -43,7 +43,8 @@ export function sunFrom(s: Stage, dir: THREE.Vector3, target: THREE.Vector3, spa
   s.sun.shadow.bias = -0.0004; s.sun.shadow.normalBias = 0.02;
 }
 export function finish(s: Stage, grade: GradeParams, focus: number, blur = 1, ink = {}, fin: FinishParams = FINISH_NIGHT) {
-  const { render } = compose(s.renderer, s.scene, s.cam, grade, focus, blur, { fadeNear: 200, fadeFar: 900, ...ink }, fin, 0.3);
+  const { render, composer } = compose(s.renderer, s.scene, s.cam, grade, focus, blur, { fadeNear: 200, fadeFar: 900, ...ink }, fin, 0.3);
+  (window as unknown as { __A: unknown }).__A = { s, render, composer, focus };
   render();
 }
 export { FINISH_DAY, FINISH_NIGHT };

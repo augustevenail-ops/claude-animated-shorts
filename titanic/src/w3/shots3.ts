@@ -23,6 +23,14 @@ function label(text: string, gold = false, scale = 1) {
 }
 
 export const SHOTS3: Record<string, Shot> = {
+  // ---- P08: moonless night, a sea like oil; the camera tilts down from the stars to the lit ship far off ----
+  P08: async (cv) => {
+    const s = stage(cv, NIGHT_OUT, 40);
+    nightSea(s, { seaTime: 5 });
+    camAt(s, v3(-40, 10, 820), v3(0, 34, 0));
+    sunFrom(s, v3(0.3, 1, 0.5), v3(0, 10, 0), 160);
+    finish(s, G_NIGHT, 520, 0.3, { fadeNear: 900, fadeFar: 2000, distFar: 600 });
+  },
   // ---- P06c: third-class general room: white steel walls, pine benches, bare bulbs, families with their bundles ----
   P06c: async (cv) => {
     const s = stage(cv, INTERIOR, 48); s.scene.background = new THREE.Color("#0c0a08");

@@ -354,6 +354,7 @@ export function lifeboat() {
 export function hook3d(cv: HTMLCanvasElement, q: URLSearchParams) {
   const t = Number(q.get("t") ?? 0);
   const { renderer, scene, cam, sun } = setup(cv, 40);
+  { const safe = Number(q.get("safe") ?? 1); cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(40) / 2) / safe)); }
   const CP = dronePos(t, new THREE.Vector3());
   const sE = easeS(t), LK = new THREE.Vector3(10, -10, -20).lerp(new THREE.Vector3(70, 3, 0), sE);
   LK.x += 6 * Math.sin(t * 0.9 + 1.0); LK.y += 2 * Math.sin(t * 1.4); // the pilot's framing drifts a little

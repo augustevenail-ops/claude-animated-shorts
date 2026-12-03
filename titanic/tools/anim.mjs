@@ -1,0 +1,44 @@
+// Renders one animated shot: builds the scene once, then moves the camera per frame and re-renders.
+// node anim.mjs <query> <outdir> <frames> '<move json>'
+import { createRequire } from "module"; const { chromium } = createRequire("/")("playwright");
+import fs from "fs";
+const [,, query, outdir, nfr, mv] = process.argv; const N = Number(nfr), move = JSON.parse(mv || "{}");
+fs.mkdirSync(outdir, { recursive: true });
+const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--allow-file-access-from-files"] });
+const p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
+p.on("pageerror", (e) => console.log("pageerror", e.message));
+const load = async (q) => { await p.goto("file://" + process.cwd() + "/index.html?" + q); await p.waitForFunction(() => window.done, null, { timeout: 900000 }); const d = await p.evaluate(() => window.done); if (d !== "ok") { console.log(d); process.exit(1); } };
+let endCam = null;
+if (move.end) { await load(query + "&end=1"); endCam = await p.evaluate(() => { const c = window.__A.s.cam; return { p: c.position.toArray(), q: c.quaternion.toArray(), fov: c.fov }; }); }
+await load(query);
+await p.evaluate(({ move, endCam }) => {
+  const A = window.__A, c = A.s.cam, THREE = c.position.constructor; // Vector3 class
+  const P0 = c.position.clone(), Q0 = c.quaternion.clone(), F0 = c.fov;
+  const Qc = Q0.constructor, Ec = c.rotation.constructor;
+  const cards = [], unis = [];
+  A.s.scene.traverse((o) => { if (o.isMesh && o.renderOrder === 1 && o.material && o.material.map) cards.push([o, o.position.y, Math.random() * 6.28, o.scale.y]); const u = o.material && o.material.uniforms; if (u && u.uTime) unis.push([u.uTime, u.uTime.value]); });
+  const ease = (u) => move.ease === "linear" ? u : move.ease === "out" ? 1 - Math.pow(1 - u, 3) : move.ease === "in" ? u * u * u : u * u * (3 - 2 * u);
+  const L = (k, e) => { const v = move[k]; return v ? v[0] + (v[1] - v[0]) * e : 0; };
+  window.frameAt = (u, t) => {
+    const e = ease(u);
+    if (endCam) { const ue = move.end[0] + (move.end[1] - move.end[0]) * e; c.position.copy(P0).lerp(new THREE(...endCam.p), ue); c.quaternion.copy(Q0).slerp(new Qc(...endCam.q), ue); c.fov = F0 + (endCam.fov - F0) * ue; }
+    else { c.position.copy(P0); c.quaternion.copy(Q0); c.fov = F0; }
+    // arc round a pivot at the focus distance
+    const arc = L("arc", e); if (arc) { const fwd = new THREE(0, 0, -1).applyQuaternion(c.quaternion); const piv = c.position.clone().addScaledVector(fwd, A.focus); const q = new Qc().setFromAxisAngle(new THREE(0, 1, 0), arc * Math.PI / 180); c.position.sub(piv).applyQuaternion(q).add(piv); c.quaternion.premultiply(q); }
+    c.translateZ(-L("dolly", e)); c.translateX(L("truck", e)); c.position.y += L("ped", e);
+    c.rotateY(L("pan", e) * Math.PI / 180); c.rotateX(L("tilt", e) * Math.PI / 180); c.rotateZ(L("roll", e) * Math.PI / 180);
+    if (move.shake) { c.rotateX(move.shake * Math.sin(t * 23.1) * Math.exp(-t * 3)); c.rotateZ(move.shake * Math.sin(t * 17.3)); }
+    const z = move.zoom ? move.zoom[0] + (move.zoom[1] - move.zoom[0]) * e : 1; c.fov = c.fov / z;
+    c.updateProjectionMatrix(); c.updateMatrixWorld();
+    for (const [m, y0, ph, sy] of cards) { m.position.y = y0 + 0.006 * Math.sin(t * 2.4 + ph); m.scale.y = sy * (1 + 0.006 * Math.sin(t * 1.7 + ph * 1.3)); }
+    for (const [u, v0] of unis) u.value = v0 + t * (move.sea ?? 0.6);
+    A.render();
+  };
+}, { move, endCam });
+for (let f = 0; f < N; f++) {
+  const u = N > 1 ? f / (N - 1) : 0;
+  await p.evaluate(([u, t]) => window.frameAt(u, t), [u, f / 30]);
+  const url = await p.evaluate(() => document.getElementById("c").toDataURL("image/jpeg", 0.95));
+  fs.writeFileSync(`${outdir}/${String(f).padStart(4, "0")}.jpg`, Buffer.from(url.split(",")[1], "base64"));
+}
+await b.close(); console.log("done", outdir, N);
