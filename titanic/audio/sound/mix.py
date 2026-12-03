@@ -77,6 +77,7 @@ sfx = np.zeros((L, 2)); amb = np.zeros((L, 2))
 # hook (0–3.2): night sea and wind over the ice field, distant
 place(amb, src(R + "sea2_1.mp3"), 0, -14, 0, 3.4, 0.3, 0.4, lp=1500); place(amb, src(R + "wind_1.mp3"), 0, -18, 5, 3.4, 0.3, 0.4)
 place(sfx, boom(2.0), 2.46, -10)
+outs_mute = (3.05, 3.8)
 # rewind (3.2–3.8)
 
 # dock (3.8–5.1): cheering crowd and the ship's horn
@@ -124,7 +125,9 @@ place(amb, src(R + "flood_1.mp3"), 40.88, -12, 8, 1.55, 0.03, 0.2); place(sfx, s
 place(sfx, src(R + "panic_0.mp3"), 40.88, -18, 3, 1.5, 0.05, 0.2)
 for t in (42.45, 42.95, 43.3): place(sfx, src(R + "gate_0.mp3"), t, -10, 0, 0.6, 0.005, 0.2)
 place(sfx, src(R + "panic_1.mp3"), 42.4, -18, 4, 1.25, 0.05, 0.2)
-place(amb, src(R + "murmur2_0.mp3"), 43.62, -18, 20, 2.45, 0.1, 0.4, lp=2500); place(amb, src(R + "engine2_0.mp3"), 43.62, -20, 15, 2.45, 0.1, 0.4, lp=400)
+place(amb, src(R + "murmur2_0.mp3"), 43.62, -18, 20, 2.45, 0.1, 0.4, lp=2500)
+for t, g, lp in [(43.72, -11, None), (44.1, -14, 5000), (44.55, -12, None), (44.95, -15, 4000), (45.35, -12, None), (45.75, -16, 4500)]: place(sfx, src(R + "gate_0.mp3"), t, g, 0, 0.55, 0.005, 0.2, lp=lp, pan=0.25 * np.sin(t * 7))
+place(sfx, src(R + "panic_1.mp3"), 43.62, -22, 10, 2.4, 0.1, 0.4); place(amb, src(R + "engine2_0.mp3"), 43.62, -20, 15, 2.45, 0.1, 0.4, lp=400)
 # the owners' office, the plan (46.02–50.14)
 place(amb, src(R + "clock_0.mp3"), 46.02, -16, 0, 4.1, 0.1, 0.3); place(sfx, src(R + "pencil_0.mp3"), 48.15, -12, 0, 1.6, 0.02, 0.3)
 # the boat deck (50.14–51.98)
@@ -168,15 +171,24 @@ def level(x, ratio=0.6, win=1.5, lo=-8, hi=12):
     tgt = np.median(edb[edb > -60]); g = np.clip((tgt - edb) * ratio, lo, hi); g[edb < -60] = 0
     g = np.convolve(g, np.ones(int(0.6 * SR)) / int(0.6 * SR), "same"); return x * db(g)[:, None]
 mus = level(mus); amb = level(amb, 0.5)
+hk = np.zeros(L); hk[:int(3.15 * SR)] = 4; hk = np.convolve(hk, np.ones(int(0.15 * SR)) / int(0.15 * SR), "same"); mus = mus * db(hk)[:, None]
+duck[:int(3.1 * SR)] = np.maximum(duck[:int(3.1 * SR)], db(-4))
 mix_bg = mus * duck[:, None] + sfx * (0.6 + 0.4 * duck[:, None]) + amb * duck[:, None]
 # underwater: everything but the voice goes muffled from 69.87
 s = int(69.87 * SR); mix_bg[s:] = filt(mix_bg[s - SR:], lp=600)[SR:]
 vo_n = rmsnorm(vo, -16) if False else vo
+# tape stop: the end of the hook slows to a halt (pitch falls), 3.05–3.45
+s0, n2 = int(3.05 * SR), int(0.4 * SR); seg = mix_bg[s0:s0 + int(0.6 * SR)].copy()
+sp = np.linspace(1.0, 0.0, n2) ** 1.4; pos = np.cumsum(sp); pos = pos / pos[-1] * (len(seg) * 0.45)
+ts = np.stack([np.interp(pos, np.arange(len(seg)), seg[:, c]) for c in (0, 1)], 1) * np.linspace(1, 0.2, n2)[:, None]
+s3 = int(3.05 * SR); mix_bg[s3:s3 + n2] = ts; mix_bg[s3 + n2:int(3.8 * SR)] = 0
+# reversed swell (a soft reverse cymbal made from filtered noise), 3.35–3.82, into the dock
+n3 = int(0.47 * SR); t3 = np.arange(n3) / SR; nz = np.random.default_rng(7).normal(size=(n3, 2))
+sw = filt(nz, lp=2500, hp=120) * ((t3 / t3[-1]) ** 3)[:, None]; sw = rmsnorm(sw, -22) * db(4)
+s4 = int(3.35 * SR); mix_bg[s4:s4 + n3] += sw * np.linspace(0.6, 1.4, n3)[:, None]
+
 out = vo + mix_bg * db(-3)
-seg = out[int(0.3 * SR):int(3.1 * SR)][::-1]; n2 = int(0.55 * SR)
-idx = np.linspace(0, len(seg) - 1, n2) ** 1.0; rw = seg[idx.astype(int)]
-tt = np.arange(n2) / SR; rw = filt(rw, lp=7000, hp=250) * (0.75 + 0.25 * np.sin(2 * np.pi * 23 * tt))[:, None] * np.sin(np.pi * np.minimum(1, tt / 0.55))[:, None] ** 0.5
-rw = rmsnorm(rw, -17); s3 = int(3.13 * SR); out[s3:s3 + n2] = out[s3:s3 + n2] * 0.35 + rw
+
 fe = int(0.25 * SR); out[-fe:] *= np.linspace(1, 0, fe)[:, None]
 sf.write("mix_raw.wav", out.astype(np.float32), SR)
 sf.write("stem_music.wav", (mus * duck[:, None]).astype(np.float32), SR); sf.write("stem_sfx.wav", (sfx + amb).astype(np.float32), SR)
