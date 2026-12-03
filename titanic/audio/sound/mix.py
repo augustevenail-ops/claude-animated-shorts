@@ -158,27 +158,34 @@ place(sfx, src(R + "rumble2_0.mp3"), 69.87, -10, 10, END - 69.87, 0.2, 0.6, lp=3
 
 # ---- music: duck under the voice ----
 vo = load("../vo/vo_titanic_v4.mp3")[:L]; vo = np.pad(vo, ((0, L - len(vo)), (0, 0)))
-mus = load("music/score.wav")[:L]; mus = np.pad(mus, ((0, max(0, L - len(mus))), (0, 0)))
-mus = rmsnorm(mus, -21)
+def ld(f): x = load(f)[:L]; return np.pad(x, ((0, max(0, L - len(x))), (0, 0)))
+mus_s, mus_p = ld("music/score_sus.wav"), ld("music/score_perc.wav")   # sustained bed / plucked-percussive parts
+mus = mus_s + mus_p; g0 = np.sqrt((rmsnorm(mus, -21) ** 2).mean() / (mus ** 2).mean())
+mus, mus_s, mus_p = mus * g0, mus_s * g0, mus_p * g0
 # section trims so every part of the score sits about 12 dB under the voice
 gz = np.zeros(L)
 for t0, t1, g in [(3.75, 13.4, 7), (13.4, 23.7, 3), (40.9, 46.0, 2), (46.0, 52.0, 5), (52.0, 58.0, 3), (69.87, END, 7)]: gz[int(t0 * SR):int(t1 * SR)] = g
-gz = np.convolve(gz, np.ones(int(0.3 * SR)) / int(0.3 * SR), "same"); mus = mus * db(gz)[:, None]
+gz = np.convolve(gz, np.ones(int(0.3 * SR)) / int(0.3 * SR), "same"); mus = mus * db(gz)[:, None]; mus_s = mus_s * db(gz)[:, None]; mus_p = mus_p * db(gz)[:, None]
 w = int(0.05 * SR); e = np.sqrt(np.convolve(vo.mean(1) ** 2, np.ones(w) / w, "same")); act = (e > db(-40)).astype(float)
 k = int(0.25 * SR); act = np.convolve(act, np.ones(k) / k, "same"); duck = db(-7 * np.clip(act * 1.5, 0, 1))
-def level(x, ratio=0.6, win=1.5, lo=-8, hi=12):
+def levelg(x, ratio=0.6, win=1.5, lo=-8, hi=12):
     w2 = int(win * SR); env = np.sqrt(np.convolve((x ** 2).mean(1), np.ones(w2) / w2, "same") + 1e-10); edb = 20 * np.log10(env)
     tgt = np.median(edb[edb > -60]); g = np.clip((tgt - edb) * ratio, lo, hi); g[edb < -60] = 0
-    g = np.convolve(g, np.ones(int(0.6 * SR)) / int(0.6 * SR), "same"); return x * db(g)[:, None]
-mus = level(mus); amb = level(amb, 0.5)
-hk = np.zeros(L); hk[:int(3.15 * SR)] = 4; hk[int(2.4 * SR):int(3.15 * SR)] = 1.2; hk = np.convolve(hk, np.ones(int(0.15 * SR)) / int(0.15 * SR), "same"); mus = mus * db(hk)[:, None]
+    g = np.convolve(g, np.ones(int(0.6 * SR)) / int(0.6 * SR), "same"); return db(g)[:, None]
+gl = levelg(mus); mus_s, mus_p = mus_s * gl, mus_p * gl; amb = amb * levelg(amb, 0.5)   # leveller gain from the whole score, applied to both parts
+hk = np.zeros(L); hk[:int(3.15 * SR)] = 4; hk[int(2.4 * SR):int(3.15 * SR)] = 1.2; hk = np.convolve(hk, np.ones(int(0.15 * SR)) / int(0.15 * SR), "same"); mus_s = mus_s * db(hk)[:, None]; mus_p = mus_p * db(hk)[:, None]
 z2 = np.zeros(L)
 for t0, t1, g in [(13.4, 23.71, 3), (23.71, 29.45, 4.5), (29.45, 30.3, -1.5)]: z2[int(t0 * SR):int(t1 * SR)] = g
-z2 = np.convolve(z2, np.ones(int(0.3 * SR)) / int(0.3 * SR), "same"); mus = mus * db(z2)[:, None]
+z2 = np.convolve(z2, np.ones(int(0.3 * SR)) / int(0.3 * SR), "same"); mus_s = mus_s * db(z2)[:, None]   # raise the bed only
+mus = mus_s + mus_p
 duck[:int(3.1 * SR)] = np.maximum(duck[:int(3.1 * SR)], db(-4))
-mix_bg = mus * duck[:, None] + sfx * (0.6 + 0.4 * duck[:, None]) + amb * duck[:, None]
+mus_bg = mus * duck[:, None]
+mix_bg = sfx * (0.6 + 0.4 * duck[:, None]) + amb * duck[:, None]
 # underwater: everything but the voice goes muffled from 69.87
-s = int(69.87 * SR); mix_bg[s:] = filt(mix_bg[s - SR:], lp=600)[SR:]
+# the hook note rings through the rewind and fades to silence by 3.8 (no tape stop on the music)
+a0, a1 = int(3.05 * SR), int(3.8 * SR); fd = np.ones(L); fd[a0:a1] = np.cos(np.linspace(0, np.pi / 2, a1 - a0)) ** 0.8; fd[a1:int(3.82 * SR)] = 0
+mus_bg = mus_bg * fd[:, None]
+s = int(69.87 * SR); mix_bg[s:] = filt(mix_bg[s - SR:], lp=600)[SR:]; mus_bg[s:] = filt(mus_bg[s - SR:], lp=600)[SR:]
 vo_n = rmsnorm(vo, -16) if False else vo
 # tape stop: the end of the hook slows to a halt (pitch falls), 3.05–3.45
 s0, n2 = int(3.05 * SR), int(0.4 * SR); seg = mix_bg[s0:s0 + int(0.6 * SR)].copy()
@@ -190,6 +197,7 @@ n3 = int(0.47 * SR); t3 = np.arange(n3) / SR; nz = np.random.default_rng(7).norm
 sw = filt(nz, lp=2500, hp=120) * ((t3 / t3[-1]) ** 3)[:, None]; sw = rmsnorm(sw, -22) * db(4)
 s4 = int(3.35 * SR); mix_bg[s4:s4 + n3] += sw * np.linspace(0.6, 1.4, n3)[:, None]
 
+mix_bg = mix_bg + mus_bg
 out = vo + mix_bg * db(-3)
 
 fe = int(0.25 * SR); out[-fe:] *= np.linspace(1, 0, fe)[:, None]

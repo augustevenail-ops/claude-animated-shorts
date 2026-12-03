@@ -18,7 +18,8 @@ for ch in PROG: cc(ch, 0, 11, 100); cc(ch, 0, 7, 100); cc(ch, 0, 91, 70)
 # A. hook 0–3.2: low drone swelling, a hit on "Ils se trompaient" (2.46)
 chord(PAD, 0.0, 3.2, [m("D2"), m("A2"), m("D3")], 70); ramp(PAD, 0, 2.4, 85, 112)
 chord(STR, 0.0, 3.2, [m("D2"), m("A2"), m("F3")], 80); note(TIMP, 0.0, 0.8, m("D2"), 70); note(BASS, 0.0, 2.4, m("D1"), 85); ramp(STR, 0, 2.4, 80, 110)
-note(TIMP, 2.46, 1.5, m("D2"), 127); chord(BRASS, 2.46, 0.7, [m("D2"), m("A2"), m("D3"), m("F3")], 120); chord(BASS, 2.46, 0.75, [m("D1"), m("D2")], 120)
+note(TIMP, 2.46, 1.5, m("D2"), 127); chord(BRASS, 2.46, 1.35, [m("D2"), m("A2"), m("D3"), m("F3")], 120); chord(BASS, 2.46, 1.35, [m("D1"), m("D2")], 120)
+ramp(BRASS, 2.95, 3.8, 100, 0); ramp(BASS, 2.95, 3.8, 100, 0); cc(BRASS, 3.82, 11, 100); cc(BASS, 3.82, 11, 100)
 ramp(STR, 2.5, 3.2, 95, 10); ramp(PAD, 2.5, 3.2, 100, 0)
 # B. 3.8–13.37: the voyage theme, piano over warm strings. 8 chords of 1.2 s
 prog = ["Dm", "Bb", "F", "C", "Dm", "Bb", "Gm", "A"]
