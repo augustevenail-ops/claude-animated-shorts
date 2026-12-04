@@ -70,18 +70,55 @@ export const SHOTS7: Record<string, Shot> = {
     finish(s, G_WARM, 0.65, 1.8);
   },
   // ---- OFF: the officer strides down the gangway straight at the camera, coat flapping, and walks out past the lens ----
-  OFF: async (cv) => {
+  OFF: async (cv, q) => {
     const s = stage(cv, NIGHT_OUT, 34);
     s.scene.add(skyDome(["#1a2348", "#141c3c", "#0e1530", "#0a1026", "#070b1c"], [0, 3, 10, 25, 60], 900, 3));
     const { gangA, gangB } = nightDock(s.scene);
     const pA = gangA.clone().lerp(gangB, 0.45), pB = gangB.clone().add(v3(0.4, 0, 2.6));
     const m = (await card(s.scene, { ...kv("OFFICER", { capLow: true }), pose: "walk", expr: "determine" }, pA, 0.0, s.cam, { tint: [0.8, 0.82, 0.98] })) as THREE.Mesh;
     const cam0 = v3(-0.9, 0.55, 14.2);
-    const set = (u: number) => { const e = u; const p = pA.clone().lerp(pB, e); m.userData.x0 = p.x; m.userData.y0 = p.y; m.userData.z0 = p.z;
+    const cl = q.get("cl") === "1";   // second angle: in front of him, chest-up, walking with him
+    const set = (u: number) => { const e = cl ? 0.55 + 0.4 * u : u; const p = pA.clone().lerp(pB, e); m.userData.x0 = p.x; m.userData.y0 = p.y; m.userData.z0 = p.z;
+      if (cl) { camAt(s, p.clone().add(v3(0.55 - 0.2 * u, 1.35, 2.3)), p.clone().add(v3(0, 1.2, 0)), 0.02); return; }
       const c = cam0.clone().add(v3(0.15 * u, 0.1 * u, -1.0 * u)); camAt(s, c, p.clone().add(v3(0, 1.25 - 0.25 * u, 0)), -0.04 + 0.06 * u); };
     set(0); W.__tick = (u) => set(u);
     sunFrom(s, v3(0.4, 1, 0.8), pB, 12);
     finish(s, G_NIGHT, 6, 1.4);
+  },
+  // ---- PWF: the operator seen from the front, buried under passengers' telegrams, tapping them out one after another ----
+  PWF: async (cv) => {
+    const s = stage(cv, INTERIOR, 40); s.scene.background = new THREE.Color("#07060a");
+    const g = s.scene;
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), M("#ffffff", { map: planks("#6a4a2e", "#3a2414", 10, [1, 1]) })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; g.add(fl);
+    const pan = canvasTex(512, 256, (c) => { c.fillStyle = "#5a3a22"; c.fillRect(0, 0, 512, 256); c.strokeStyle = "#3a2414"; c.lineWidth = 6; for (let x = 0; x < 512; x += 128) c.strokeRect(x + 10, 14, 108, 228); }, [3, 1]);
+    box(g, 6, 2.8, 0.1, M("#ffffff", { map: pan }), 0, 1.4, -1.5);
+    // the desk between us and him, the apparatus on both sides so his face stays clear
+    box(g, 2.2, 0.06, 0.9, M("#4e3220"), 0, 0.78, 0.1); box(g, 2.2, 0.74, 0.05, M("#5a3820"), 0, 0.38, 0.53);
+    const ebon = M("#1c1a1c"), brass = M("#c9a24a", { emissive: new THREE.Color(0.05, 0.035, 0.0) });
+    for (const x of [-0.78, 0.78]) { box(g, 0.5, 0.42, 0.35, M("#3a2a20"), x, 1.02, -0.05); box(g, 0.46, 0.38, 0.01, ebon, x, 1.02, 0.13);
+      for (let i = 0; i < 2; i++) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.065, 20), M("#efe8d8")); d.position.set(x - 0.11 + i * 0.22, 1.1, 0.136); g.add(d); } }
+    box(g, 0.18, 0.03, 0.1, brass, 0.12, 0.825, 0.35); // morse key
+    rod(g, v3(-0.72, 1.28, -0.05), v3(-0.66, 1.28, -0.05), 0.012, brass); rod(g, v3(-0.58, 1.28, -0.05), v3(-0.52, 1.28, -0.05), 0.012, brass);
+    const spark = glowSprite(v3(-0.62, 1.28, -0.04), [1.2, 1.4, 2.0], 0.14); g.add(spark);
+    const sp = new THREE.PointLight(new THREE.Color(0.4, 0.6, 1.4), 1.0, 3, 1.5); sp.position.set(-0.62, 1.3, 0.1); g.add(sp);
+    // the passengers' telegrams: a pile on the desk, more pinned behind him
+    const lines = ["ARRIVING NEW YORK\nWEDNESDAY. ALL WELL", "WONDERFUL VOYAGE.\nLOVE TO ALL", "MEET ME PIER 59\nWEDNESDAY MORNING", "WEATHER FINE.\nSEE YOU SOON", "BOOK ROOMS\nWALDORF ASTORIA", "KISSES TO\nTHE CHILDREN"];
+    const form = (txt: string, k: number) => canvasTex(300, 220, (c) => { c.fillStyle = ["#f2ecd8", "#ebe3cc", "#f4efe0"][k % 3]; c.fillRect(0, 0, 300, 220); c.fillStyle = "#1c3a7a"; c.font = "800 20px Georgia, serif"; c.fillText("MARCONIGRAM", 16, 32); c.strokeStyle = "#a8987a"; c.lineWidth = 1.5; for (let y = 56; y < 210; y += 26) { c.beginPath(); c.moveTo(14, y); c.lineTo(286, y); c.stroke(); }
+      c.fillStyle = "#2a2a2a"; c.font = "italic 700 19px Georgia, serif"; txt.split("\n").forEach((l, i) => c.fillText(l, 16, 92 + i * 30)); });
+    const r = rnd(9), tex = lines.map((l, i) => form(l, i));
+    for (let i = 0; i < 16; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.22), M("#ffffff", { map: tex[i % 6] })); p.rotation.set(-Math.PI / 2, 0, (r() - 0.5) * 0.9); p.position.set(0.42 + (r() - 0.5) * 0.12, 0.815 + i * 0.006, 0.2 + (r() - 0.5) * 0.1); g.add(p); }
+    for (let i = 0; i < 9; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.25), M("#ffffff", { map: tex[(i + 2) % 6] })); p.position.set(-1.6 + i * 0.4, 1.75 + (i % 2) * 0.3, -1.44); p.rotation.z = (r() - 0.5) * 0.14; g.add(p); }
+    // forms flying onto the pile, one after another
+    const fly: THREE.Mesh[] = []; for (let i = 0; i < 5; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.22), M("#ffffff", { map: tex[i], side: THREE.DoubleSide })); g.add(p); fly.push(p); }
+    lamp(g, v3(0.9, 1.7, 0.9), [2.0, 1.6, 1.0], 0.7, 5, 0.6, 0.04);
+    const op = (await card(g, { ...kv("SECOND", { torso: "#1f2a44", sleeve: "#1f2a44", inner: "#1f2a44", hair: "crop", hairCol: "#3a2a20", moustache: undefined }), pose: "lever", expr: "inquiet" }, v3(0.05, 0, -0.45), 0, s.cam, { view: "front", tint: [1.0, 0.9, 0.8], sink: 0.3 })) as THREE.Mesh; void op;
+    const set = (u: number, t: number) => {
+      camAt(s, v3(0.35 - 0.5 * u, 1.4 + 0.05 * u, 2.6 - 0.3 * u), v3(0.02, 1.28, -0.3));
+      fly.forEach((p, i) => { const k = ((t * 0.9 + i / 5) % 1); const a = Math.min(1, k * 1.6); p.position.set(1.4 - 1.0 * a, 1.6 - 0.8 * a * a, 0.6 - 0.4 * a); p.rotation.set(-Math.PI / 2 * a + 0.8 * (1 - a), 0, 3 * (1 - a) + i); p.visible = k < 0.75; });
+      (spark.material as THREE.SpriteMaterial).opacity = 0.4 + 0.6 * Math.abs(Math.sin(t * 23)); };
+    set(0, 0); W.__tick = (u, t) => set(u, t);
+    sunFrom(s, v3(0.3, 1, 0.8), v3(0, 1, -0.3), 4);
+    finish(s, G_WARM, 2.7, 0.8);
   },
   // ---- BINO: through the binoculars they did not have: the iceberg, sharp, far ahead, swaying with the ship ----
   BINO: async (cv) => {
