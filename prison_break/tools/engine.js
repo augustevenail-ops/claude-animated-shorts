@@ -6,32 +6,37 @@ const sm = (x) => { x = cl(x); return x * x * (3 - 2 * x); };
 const eout = (x) => 1 - Math.pow(1 - cl(x), 3);
 const back = (x) => { x = cl(x); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 const F = (n) => (+n).toFixed(1);
-// ---------- poses: return {arms, legs, dy} for a body of build W at local time t ----------
+// ---------- poses: arms/legs for a body whose shoulder pivot is at x = +-s (y -746); local time t ----------
+// each returns {arms:{L:[elbow,wrist],R:[elbow,wrist]}, legs?, dy?, gun?}; L side is negative x
+const sym = (e, w) => ({ L: [[-e[0], e[1]], [-w[0], w[1]]], R: [e, w] });
 const POSES = {
-  idle: (t, W, ph) => { const a = 3 * Math.sin(t * 1.6 + ph); return { arms: { L: [[-98 * W + a, -625], [-102 * W + a, -490]], R: [[98 * W - a, -625], [102 * W - a, -490]] }, dy: 3 * Math.sin(t * 2 + ph) }; },
-  walk: (t, W, ph) => { const p = t * 7 + ph, s = Math.sin(p), c = Math.cos(p);
-    return { arms: { L: [[-98 * W - 14 * s, -625], [-102 * W - 30 * s, -495]], R: [[98 * W + 14 * s, -625], [102 * W + 30 * s, -495]] },
-      legs: { L: [[-36 * W + 18 * s, -272 + 8 * Math.max(0, s)], [-38 * W + 34 * s, -40 + 22 * Math.max(0, s)]], R: [[36 * W - 18 * s, -272 + 8 * Math.max(0, -s)], [38 * W - 34 * s, -40 + 22 * Math.max(0, -s)]] }, dy: -10 * Math.abs(c) }; },
-  point: (t, W, ph) => { const j = 6 * Math.sin(t * 5 + ph); return { arms: { L: [[-98 * W, -625], [-102 * W, -490]], R: [[170 * W, -760], [240 * W + j, -870 + j]] }, dy: 2 * Math.sin(t * 2 + ph) }; },
-  head: (t, W, ph) => { const j = 5 * Math.sin(t * 9 + ph); return { arms: { L: [[-170 * W, -820], [-80 * W + j, -950]], R: [[170 * W, -820], [80 * W - j, -950]] }, dy: 2 * Math.sin(t * 6 + ph) }; },
-  up: (t, W, ph) => ({ arms: { L: [[-160 * W, -830], [-170 * W, -980]], R: [[160 * W, -830], [170 * W, -980]] }, dy: 0 }),
-  gun: (t, W, ph) => ({ arms: { L: [[-98 * W, -625], [-102 * W, -490]], R: [[190 * W, -720], [300 * W, -735]] }, dy: 0, gun: 1 }),
-  shrug: (t, W, ph) => { const k = 0.5 + 0.5 * Math.sin(t * 3 + ph); return { arms: { L: [[-140 * W, -640], [-200 * W, -700 - 20 * k]], R: [[140 * W, -640], [200 * W, -700 - 20 * k]] }, dy: -4 * k }; },
-  hold: (t, W, ph) => ({ arms: { L: [[-110 * W, -620], [-40 * W, -640]], R: [[110 * W, -620], [40 * W, -640]] }, dy: 2 * Math.sin(t * 2 + ph) }),
-  throw: (t, W, ph) => { const k = sm(t / 0.5); return { arms: { L: [[-98 * W, -625], [-102 * W, -490]], R: [[lerp(110, 170, k) * W, lerp(-620, -800, k)], [lerp(40, 260, k) * W, lerp(-640, -900, k)]] }, dy: 0 }; },
-  tied: (t, W, ph) => { const j = 4 * Math.sin(t * 11 + ph); return { arms: { L: [[-110 * W, -620], [-60 * W + j, -520]], R: [[110 * W, -620], [60 * W - j, -520]] }, dy: 2 * Math.sin(t * 9 + ph) }; },
-  shirt: (t, W, ph) => { const k = sm(t / 0.6); return { arms: { L: [[lerp(-98, -170, k) * W, lerp(-625, -820, k)], [lerp(-102, -60, k) * W, lerp(-490, -980, k)]], R: [[lerp(98, 170, k) * W, lerp(-625, -820, k)], [lerp(102, 60, k) * W, lerp(-490, -980, k)]] }, dy: 0 }; },
+  idle: (t, s, ph) => { const a = 3 * Math.sin(t * 1.6 + ph); return { arms: sym([s + 6 + a, -625], [s + 8 + a, -490]), dy: 3 * Math.sin(t * 2 + ph) }; },
+  walk: (t, s, ph, W) => { const p = t * 7 + ph, n = Math.sin(p), c = Math.cos(p);
+    return { arms: { L: [[-s - 6 - 14 * n, -625], [-s - 8 - 34 * n, -495]], R: [[s + 6 + 14 * n, -625], [s + 8 + 34 * n, -495]] },
+      legs: { L: [[-36 * W + 18 * n, -272 + 8 * Math.max(0, n)], [-38 * W + 34 * n, -40 + 22 * Math.max(0, n)]], R: [[36 * W - 18 * n, -272 + 8 * Math.max(0, -n)], [38 * W - 34 * n, -40 + 22 * Math.max(0, -n)]] }, dy: -10 * Math.abs(c) }; },
+  point: (t, s, ph) => { const j = 5 * Math.sin(t * 5 + ph); return { arms: { L: [[-s - 6, -625], [-s - 8, -490]], R: [[s + 112, -770], [s + 236 + j, -800 + j]] }, dy: 2 * Math.sin(t * 2 + ph) }; },
+  talk: (t, s, ph) => { const j = Math.sin(t * 4 + ph); return { arms: { L: [[-s - 6, -625], [-s - 8, -490]], R: [[s + 34, -628], [s + 110 + 14 * j, -700 - 20 * j]] }, dy: 2 * Math.sin(t * 2 + ph) }; },
+  head: (t, s, ph) => { const j = 5 * Math.sin(t * 9 + ph); return { arms: sym([s + 70, -870], [74 + j, -975]), dy: 2 * Math.sin(t * 6 + ph) }; },
+  up: (t, s, ph) => { const j = 4 * Math.sin(t * 7 + ph); return { arms: sym([s + 46, -862], [s + 64 + j, -990]), dy: 0 }; },
+  gun: (t, s, ph) => ({ arms: { L: [[-s - 6, -625], [-s - 8, -490]], R: [[s + 100, -730], [s + 222, -748]] }, dy: Math.sin(t * 2 + ph), gun: 1 }),
+  shrug: (t, s, ph) => { const k = 0.5 + 0.5 * Math.sin(t * 3 + ph); return { arms: sym([s + 46, -640], [s + 128, -690 - 24 * k]), dy: -4 * k }; },
+  hold: (t, s, ph) => ({ arms: sym([s + 20, -636], [44, -650]), dy: 2 * Math.sin(t * 2 + ph) }),
+  throw: (t, s, ph) => { const k = sm(t / 0.45); return { arms: { L: [[-s - 6, -625], [-s - 8, -490]], R: [[lerp(s + 20, s + 80, k), lerp(-636, -830, k)], [lerp(44, s + 190, k), lerp(-650, -930, k)]] }, dy: 0 }; },
+  tied: (t, s, ph) => { const j = 4 * Math.sin(t * 11 + ph); return { arms: sym([s + 18, -630], [s - 30 + j, -540]), dy: 2 * Math.sin(t * 9 + ph) }; },
+  reveal: (t, s, ph) => { const k = sm(t / 0.5); return { arms: sym([lerp(s + 6, s + 96, k), lerp(-625, -720, k)], [lerp(s + 8, s + 190, k), lerp(-490, -660, k)]), dy: 0 }; },
+  fist: (t, s, ph) => ({ arms: { L: [[-s - 6, -625], [-s - 8, -490]], R: [[s + 40, -640], [s + 30, -770]] }, dy: Math.sin(t * 2 + ph) }),
 };
-// a puppet at (x, y) with scale s; pose name; o = overrides; walk: {from, to} moves x over the shot
-function P_(name, x, y, s, t, pose = "idle", o = {}, flip = 1) {
-  const base = CAST[name] ?? {}, W = (o.build ?? base.build ?? 1), ph = (x * 0.013 + name.length) % 6.28;
-  const p = POSES[pose](t, W, ph);
-  let g = `<g transform="translate(${F(x)},${F(y + (p.dy ?? 0) * s)}) scale(${F(s * flip)},${F(s)})">${character({ ...base, ...o, arms: o.arms ?? p.arms, legs: o.legs ?? p.legs })}`;
-  if (p.gun) { const [wx, wy] = p.arms.R[1]; g += `<g transform="translate(${wx + 10},${wy - 26})"><rect x="0" y="0" width="70" height="22" rx="4" fill="#2a2a2e" stroke="#24211f" stroke-width="4"/><rect x="2" y="16" width="22" height="40" rx="4" fill="#3a2e26" stroke="#24211f" stroke-width="4" transform="rotate(12 12 20)"/></g>`; }
+// a puppet: name from CAST, feet at (x, y), scale sc; o overrides options; blinks on its own
+function P_(name, x, y, sc, t, pose = "idle", o = {}, flip = 1) {
+  const base = { ...(CAST[name] ?? {}), ...o }, W = base.build ?? 1, M = base.muscle ?? 0, s = (base.female ? 68 : 76) * W + 16 * M - 6, ph = (x * 0.013 + name.length) % 6.28;
+  const p = POSES[pose](t, s, ph, W), blink = ((t + ph) % 3.7) < 0.12 && !base.eyes;
+  const body = character({ ...base, arms: o.arms ?? p.arms, legs: o.legs ?? p.legs, eyes: blink ? "closed" : base.eyes }), tr = `translate(${F(x)},${F(y + (p.dy ?? 0) * sc)}) scale(${F(sc * flip)},${F(sc)})`;
+  let g = (o.noShadow ? "" : `<g transform="translate(${F(26 * sc)},${F(-10 * sc)})" opacity=".32" filter="url(#cshadow)"><g transform="${tr}">${body}</g></g>`) + `<g transform="${tr}">${body}`;
+  if (p.gun) { const [wx, wy] = p.arms.R[1]; g += `<g transform="translate(${wx - 6},${wy - 30})"><rect x="0" y="0" width="84" height="26" rx="4" fill="#2a2a2e" stroke="#24211f" stroke-width="5"/><rect x="4" y="18" width="24" height="44" rx="4" fill="#3a2e26" stroke="#24211f" stroke-width="5" transform="rotate(14 16 22)"/></g>`; }
   return g + `</g>`;
 }
 // ---------- camera: zoom z on point (cx, cy) ----------
-const cam = (svg, z, cx, cy, rot = 0) => `<g transform="translate(540,960) rotate(${F(rot)}) scale(${z.toFixed(4)}) translate(${F(-cx)},${F(-cy)})">${svg}</g>`;
+const cam = (svg, z, cx, cy, rot = 0) => { const l = typeof LIGHT === "string" ? LIGHT : ""; if (l) LIGHT = ""; return `<g transform="translate(540,960) rotate(${F(rot)}) scale(${z.toFixed(4)}) translate(${F(-cx)},${F(-cy)})">${svg}${l}</g>`; };
 // ---------- labels and effects ----------
 const FONT = "LL";
 function tag(text, x, y, t0, t, o = {}) { // pop-in banner (name tags, keywords)
@@ -42,7 +47,7 @@ function tag(text, x, y, t0, t, o = {}) { // pop-in banner (name tags, keywords)
 function stamp(text, x, y, t0, t, o = {}) { // slams down from big, red ink with a frame
   const u = t - t0; if (u < 0) return ""; const k = u < 0.18 ? lerp(2.4, 1, eout(u / 0.18)) : 1 + 0.04 * Math.exp(-(u - 0.18) * 12) * Math.sin((u - 0.18) * 40);
   const c = o.col ?? "#c0322b", sz = o.size ?? 110, w = text.length * sz * 0.56 + 70;
-  return `<g transform="translate(${x},${y}) rotate(${o.rot ?? -8}) scale(${F(k)})" opacity="${F(cl(u / 0.06))}"><rect x="${F(-w / 2)}" y="${-sz * 0.72}" width="${F(w)}" height="${sz * 1.3}" rx="12" fill="#f3ece0" fill-opacity=".85" stroke="${c}" stroke-width="12"/><text x="0" y="${sz * 0.36}" text-anchor="middle" font-family="${FONT}" font-size="${sz}" fill="${c}" letter-spacing="4">${text}</text></g>`;
+  return `<g transform="translate(${x},${y}) rotate(${o.rot ?? -8}) scale(${F(k)})" opacity="${F(cl(u / 0.06))}"><rect x="${F(-w / 2)}" y="${-sz * 0.72}" width="${F(w)}" height="${sz * 1.3}" rx="12" fill="${o.bg ?? "#f3ece0"}" fill-opacity="${o.bg ? 1 : 0.85}" stroke="${c}" stroke-width="12"/><text x="0" y="${sz * 0.36}" text-anchor="middle" font-family="${FONT}" font-size="${sz}" fill="${c}" letter-spacing="4">${text}</text></g>`;
 }
 function arrow(x0, y0, x1, y1, t0, t, col = "#f2c230") { // hand-drawn curved arrow that draws itself
   const u = cl((t - t0) / 0.35); if (u <= 0) return ""; const mx = (x0 + x1) / 2 + (y1 - y0) * 0.3, my = (y0 + y1) / 2 - (x1 - x0) * 0.3, L = 900;
@@ -64,8 +69,9 @@ const DEFS0 = `<defs><radialGradient id="vgn" cx=".5" cy=".45" r=".75"><stop off
 <pattern id="grain" width="200" height="200" patternUnits="userSpaceOnUse"><rect width="200" height="200" fill="none"/>${Array.from({ length: 60 }, (_, i) => `<circle cx="${(i * 73) % 200}" cy="${(i * 131) % 200}" r="1.2" fill="#000" opacity=".12"/>`).join("")}</pattern></defs>`;
 // ---------- frame composition with transitions ----------
 // SHOTS: [{t0, t1, draw(lt, u) -> svg (world, 1080x1920), tr: 'cut'|'push'|'pushup'|'tear'|'flash'|'zoom'|'fade'|'iris', glitch:[[a,b]]}]
-function shotAt(i, t) { const S = SHOTS[i], lt = t - S.t0, u = cl(lt / (S.t1 - S.t0)); let g = S.draw(lt, u); for (const [a, b] of S.glitch ?? []) if (lt >= a && lt < b) g = `<g filter="url(#glitch)" transform="translate(${(Math.round(lt * 30) % 2 ? 16 : -16)},0)">${g}</g>`; return g; }
+function shotAt(i, t) { const S = SHOTS[i], lt = t - S.t0, u = cl(lt / (S.t1 - S.t0)); if (S.dof === undefined) S.dof = /2560|3650/.test(S.draw.toString()); LIGHT = ""; DOF = S.dof; let g = S.draw(lt, u); DOF = false; for (const [a, b] of S.glitch ?? []) if (lt >= a && lt < b) g = `<g filter="url(#glitch)" transform="translate(${(Math.round(lt * 30) % 2 ? 16 : -16)},0)">${g}</g>`; return g; }
 function frameSVG(t) {
+  UID = 0;
   let i = SHOTS.findIndex((s) => t >= s.t0 && t < s.t1); if (i < 0) i = SHOTS.length - 1;
   const S = SHOTS[i], lt = t - S.t0, TR = 0.3, k = lt / TR; let body = shotAt(i, t);
   if (i > 0 && k < 1 && S.tr && S.tr !== "cut") { const prev = shotAt(i - 1, Math.min(t, SHOTS[i - 1].t1 - 1e-3)), e = sm(k);
@@ -78,5 +84,5 @@ function frameSVG(t) {
       body = `${body}<clipPath id="tc${i}"><path d="${d}"/></clipPath><g clip-path="url(#tc${i})">${prev}</g><path d="${d.split(" L-200")[0]}" fill="none" stroke="#f4efe2" stroke-width="16"/>`; }
     else if (S.tr === "iris") { const r = e < 0.5 ? 1400 * (1 - e * 2) : 1400 * (e * 2 - 1); body = `<clipPath id="ic${i}"><circle cx="540" cy="900" r="${F(Math.max(1, r))}"/></clipPath><rect width="${Wd}" height="${Ht}" fill="#0c0c0e"/><g clip-path="url(#ic${i})">${e < 0.5 ? prev : body}</g>`; } }
   if (S.flashAt) for (const f of S.flashAt) { const d = lt - f; if (d >= 0 && d < 0.25) body += `<rect width="${Wd}" height="${Ht}" fill="#fff" opacity="${F(0.8 * (1 - d / 0.25))}"/>`; }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Wd}" height="${Ht}" viewBox="0 0 ${Wd} ${Ht}">${DEFS0}<rect width="${Wd}" height="${Ht}" fill="#111"/>${body}${vignette(0.5)}<rect width="${Wd}" height="${Ht}" fill="url(#grain)" opacity=".6"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Wd}" height="${Ht}" viewBox="0 0 ${Wd} ${Ht}">${DEFS0}${BGDEFS}${BGDEFS2}<rect width="${Wd}" height="${Ht}" fill="#111"/>${body}${vignette(0.42)}<rect width="${Wd}" height="${Ht}" fill="url(#grain)" opacity=".5"/>${SUBS(t)}</svg>`;
 }
