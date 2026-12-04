@@ -28,9 +28,12 @@ await p.evaluate(({ move, endCam }) => {
     c.translateZ(-L("dolly", e)); c.translateX(L("truck", e)); c.position.y += L("ped", e);
     c.rotateY(L("pan", e) * Math.PI / 180); c.rotateX(L("tilt", e) * Math.PI / 180); c.rotateZ(L("roll", e) * Math.PI / 180);
     if (move.shake) { const ts = t - (move.shakeAt ?? 0); if (ts > 0) { const k = move.shake * Math.exp(-ts * 6); c.rotateX(k * Math.sin(ts * 31)); c.rotateZ(0.6 * k * Math.sin(ts * 23)); } }
-    const z = move.zoom ? move.zoom[0] + (move.zoom[1] - move.zoom[0]) * e : 1; c.fov = c.fov / z;
+    let z = move.zoom ? move.zoom[0] + (move.zoom[1] - move.zoom[0]) * e : 1;
+    // dz: [z0, z1, seconds]: a punchy pull-back at the start of the shot (ease-out), then a slow drift wider
+    if (move.dz) { const [z0, z1, d] = move.dz, k = t >= d ? 1 : 1 - Math.pow(1 - t / d, 3); z *= (z0 + (z1 - z0) * k) * (1 - (move.drift ?? 0.04) * u); }
+    c.fov = 2 * Math.atan(Math.tan(c.fov * Math.PI / 360) / z) * 180 / Math.PI;
     c.updateProjectionMatrix(); c.updateMatrixWorld();
-    if (window.__tick) window.__tick(u, t, e);
+    if (window.__tick) window.__tick(u, t + (move.t0 ?? 0), e);
     const cw = new THREE(); c.getWorldPosition(cw);
     for (const [m, y0, ph, sy, x0, z0] of cards) {
       const k = m.userData.kit, ex = k && k.look ? k.look.expr : "", jo = ex === "crie" || ex === "peur" ? 1 : ex === "inquiet" ? 0.5 : 0.15;

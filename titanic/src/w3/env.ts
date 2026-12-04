@@ -45,6 +45,8 @@ export function sunFrom(s: Stage, dir: THREE.Vector3, target: THREE.Vector3, spa
 export function finish(s: Stage, grade: GradeParams, focus: number, blur = 1, ink = {}, fin: FinishParams = FINISH_NIGHT) {
   // look 2: richer contrast and colour (deeper shadows, brighter highlights, cooler shadows / warmer lights), more depth blur, more glow
   const look = new URLSearchParams(location.search).get("look");
+  // clean images (v2 of the channel look): no film grain, no chromatic fringes, no faded flash-back grade
+  if (new URLSearchParams(location.search).get("grain") !== "1") { if (grade === G_FLASH) grade = G_NIGHT; fin = { ...fin, grain: 0, ca: 0, vig: Math.min(fin.vig, 0.42) }; }
   if (look === "2" || look === "3") {
     // 2: deep contrast, rich colour, strong glow and depth blur. 3: same plus a cinematic split (teal shadows, amber lights)
     const k = grade.ky.map((v, i) => i === 0 ? v * 0.45 : i < 3 ? v * 0.7 : i === 3 ? v * 0.96 : i < 6 ? v + (1 - v) * 0.35 : v);
