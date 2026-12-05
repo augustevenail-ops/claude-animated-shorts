@@ -84,5 +84,5 @@ function frameSVG(t) {
       body = `${body}<clipPath id="tc${i}"><path d="${d}"/></clipPath><g clip-path="url(#tc${i})">${prev}</g><path d="${d.split(" L-200")[0]}" fill="none" stroke="#f4efe2" stroke-width="16"/>`; }
     else if (S.tr === "iris") { const r = e < 0.5 ? 1400 * (1 - e * 2) : 1400 * (e * 2 - 1); body = `<clipPath id="ic${i}"><circle cx="540" cy="900" r="${F(Math.max(1, r))}"/></clipPath><rect width="${Wd}" height="${Ht}" fill="#0c0c0e"/><g clip-path="url(#ic${i})">${e < 0.5 ? prev : body}</g>`; } }
   if (S.flashAt) for (const f of S.flashAt) { const d = lt - f; if (d >= 0 && d < 0.25) body += `<rect width="${Wd}" height="${Ht}" fill="#fff" opacity="${F(0.8 * (1 - d / 0.25))}"/>`; }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Wd}" height="${Ht}" viewBox="0 0 ${Wd} ${Ht}">${DEFS0}${BGDEFS}${BGDEFS2}<rect width="${Wd}" height="${Ht}" fill="#111"/>${body}${vignette(0.42)}<rect width="${Wd}" height="${Ht}" fill="url(#grain)" opacity=".5"/>${SUBS(t)}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Wd}" height="${Ht}" viewBox="0 0 ${Wd} ${Ht}">${DEFS0}${BGDEFS}${BGDEFS2}${typeof DEFS3 === "string" ? DEFS3 : ""}<rect width="${Wd}" height="${Ht}" fill="#111"/>${body}${vignette(0.42)}<rect width="${Wd}" height="${Ht}" fill="url(#grain)" opacity=".5"/>${SUBS(t)}</svg>`;
 }
